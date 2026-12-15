@@ -30,6 +30,7 @@ Ship progress for {name}:
 - [ ] 9. Fresh-install test on a second site or org, following only the README.
 - [ ] 10. Demo video recorded from the shot list, compressed with scripts/compress-video.sh, embedded under the README title.
 - [ ] 11. Marketplace card and nomination text filled in from assets/ templates. Links point at main, not a branch.
+- [ ] 12. Pre-submit review (references/release.md): no personal defaults, self-host recommended, Node 24 test command, Lighthouse 90+ and CLS 0 on Try URLs.
 ```
 
 ## Rules that matter most
@@ -41,7 +42,8 @@ Ship progress for {name}:
 5. **No secrets, customer names or real people** in screenshots, video, demo data or text. Blur tokens and emails. Re-run the checker with `--deny`.
 6. **Secrets go in the worker**, and the README says exactly what the worker checks (IMS token can read the page, org allow-list) and what data leaves the browser.
 7. **Say what it can't do.** A Limits section builds trust and saves support questions. Examples: no cursor control, Prepare dialogs can't edit the page, a free tier's rate limit.
-8. **Docs, tests, workers and image sources are not served.** Keep them in `docs/`, `test/` and `worker/`, which are listed in `.hlxignore`. `marketplace.png` and `icon.svg` **are** served, because the card links to them.
+8. **Recommend self-hosting.** The extension handles authors' IMS tokens, so the README's first install option copies the code into the admin's own repo. A copy hosted on your repo is "evaluation only". Commit no personal defaults (`ALLOWED_ORGS`, docs URLs).
+9. **Docs, tests, workers and image sources are not served.** Keep them in `docs/`, `test/` and `worker/`, which are listed in `.hlxignore`. `marketplace.png` and `icon.svg` **are** served, because the card links to them.
 
 ## Reference map
 

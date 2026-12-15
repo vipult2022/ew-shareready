@@ -7,7 +7,9 @@
  *   heading-level  2-6 (default 3)
  *   link-text      text of the inserted link (default "Read more")
  *
- * Any setting can also be given in the plugin URL, e.g. __NAME__.html?worker-url=https://…
+ * Any setting can also be given in the plugin URL, e.g. __NAME__.html?heading-level=2,
+ * except worker-url, which the URL may set only when the panel runs on localhost: the panel
+ * sends the author's IMS token to the worker, so a link must never choose where it goes.
  * With no config the panel shows a setup screen and a "Try with sample data" button.
  */
 
@@ -42,8 +44,16 @@ export function docPath(path) {
   return clean.endsWith('/') ? `${clean}index` : clean;
 }
 
-/** Defaults, then the site sheet, then URL params. Invalid values fall back to defaults. */
-export function parseSettings(json, search = '') {
+export const isLocalHost = (host) => /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(String(host || ''));
+
+/** Origins allowed to post a fresh IMS token: da.live (EW) and a local da.live for development. */
+export const isEditorOrigin = (origin) => /^(https:\/\/([a-z0-9-]+\.)*da\.live|http:\/\/localhost(:\d+)?)$/.test(String(origin || ''));
+
+/**
+ * Defaults, then the site sheet, then URL params. Invalid values fall back to defaults.
+ * `host` is the panel's own hostname (window.location.hostname).
+ */
+export function parseSettings(json, search = '', host = '') {
   const out = { ...DEFAULTS };
   sheet(json, SHEET).forEach((row) => {
     const key = pick(row, 'key').toLowerCase();
@@ -52,6 +62,7 @@ export function parseSettings(json, search = '') {
   });
   const params = new URLSearchParams(search);
   SETTINGS.forEach((key) => {
+    if (key === 'worker-url' && !isLocalHost(host)) return;
     if (params.get(key)) out[key] = params.get(key).trim();
   });
   const worker = out['worker-url'];

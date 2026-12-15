@@ -59,6 +59,8 @@ Show it in the README with `<img src="marketplace.png" width="600" alt="…">`, 
   - Copy works.
   - Insert, Publish and Post explain "works inside EW" or show a **"Demo: nothing is published or posted"** banner, and show a simulated result.
 - Loads fast with no external calls, except fonts that are already on the site.
+- **No layout shift.** Reviewers run Lighthouse on it: aim for 90+ and CLS 0 on mobile (building-ew-extensions → ui-patterns.md, "No layout shift while loading").
+- **Who hosts it.** A Try URL on a personal repo is fine for evaluation if it's labelled that way. For a published listing, prefer a team- or Adobe-owned org, and make sure the README's recommended install is self-hosting. The Doc Url must not point at a personal docs site.
 
 ## After listing
 

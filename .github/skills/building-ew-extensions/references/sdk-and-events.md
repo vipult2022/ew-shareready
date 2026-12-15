@@ -30,6 +30,27 @@ Why each part matters:
 - **Race.** Outside EW (a plain browser tab, a test page or the Marketplace "Try" link) nothing ever sends `init`, so the promise hangs forever.
 - **`found?.context?.org`.** Some hosts resolve without page context. Treat that as "not in EW".
 
+### Faster first paint: an async module tag plus a dynamic import
+
+A static import blocks the whole module, so nothing renders until `sdk.js` and its imports download. For a demo page that is a visible delay and a poor Lighthouse score. The safe alternative:
+
+```html
+<!-- tools/{name}.html, in <head>, before your own module -->
+<script type="module" async src="https://da.live/nx/utils/sdk.js"></script>
+```
+
+```js
+const SDK_URL = 'https://da.live/nx/utils/sdk.js';
+const sdk = embedded
+  ? Promise.race([import(SDK_URL).then((m) => m.default).catch(() => null), timeout(4000)])
+  : Promise.resolve(null);
+```
+
+- The tag starts the SDK while the HTML parses, and an async module delays the iframe's `load` event just like a static import, so the SDK listens before EW sends `init`.
+- `import()` of the same URL returns the same module instance; it doesn't load it twice.
+- Never use the dynamic import **without** the tag: that's the "stuck on Loading…" bug. `check-extension.mjs` errors on it.
+- Keep the static import unless first paint matters. Verify inside EW (`?ref=local`) after switching.
+
 ## What the SDK resolves to
 
 ```js
@@ -95,8 +116,11 @@ Handler rules:
 
 ```js
 state.token = sdk.token;
+// Any page can frame the panel and become its parent, so check the origin too.
+const isEditorOrigin = (o) => /^(https:\/\/([a-z0-9-]+\.)*da\.live|http:\/\/localhost(:\d+)?)$/.test(String(o || ''));
 window.addEventListener('message', (e) => {
-  if (e.source === window.parent && e.data?.token) state.token = e.data.token;
+  if (e.source !== window.parent || !isEditorOrigin(e.origin)) return;
+  if (e.data?.token) state.token = e.data.token;
 });
 const auth = () => ({ Authorization: `Bearer ${state.token}` });
 ```

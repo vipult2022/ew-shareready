@@ -2,7 +2,9 @@
 // the iframe loads, and a late or dynamic import can miss it.
 // eslint-disable-next-line import/no-unresolved
 import DA_SDK from 'https://da.live/nx/utils/sdk.js';
-import { parseSettings, loadSiteConfig, docPath } from './lib/config.js';
+import {
+  parseSettings, loadSiteConfig, docPath, isEditorOrigin,
+} from './lib/config.js';
 import { workerConnection, demoConnection } from './lib/connection.js';
 import { itemHtml, itemText, insertBlocker } from './lib/html.js';
 import createPanel from './panel.js';
@@ -16,7 +18,7 @@ const state = {
   sdk: null,
   context: null,
   token: '',
-  settings: parseSettings(null, window.location.search),
+  settings: parseSettings(null, window.location.search, window.location.hostname),
   conn: null,
   items: [],
   query: '',
@@ -82,8 +84,10 @@ async function startLive(sdk) {
   state.token = sdk.token;
   state.mode = sdk.capabilities?.liveDocument === 1 ? 'ew' : 'da';
   // EW posts a fresh token when the old one expires; always read state.token at call time.
+  // Check the origin too: any page that frames the panel is its parent.
   window.addEventListener('message', (e) => {
-    if (e.source === window.parent && e.data?.token) state.token = e.data.token;
+    if (e.source !== window.parent || !isEditorOrigin(e.origin)) return;
+    if (e.data?.token) state.token = e.data.token;
   });
   if (state.mode === 'ew') {
     try {
@@ -96,7 +100,7 @@ async function startLive(sdk) {
     }
   }
   const json = await loadSiteConfig(state.token, state.context);
-  state.settings = parseSettings(json, window.location.search);
+  state.settings = parseSettings(json, window.location.search, window.location.hostname);
   const worker = state.settings['worker-url'];
   if (!worker) {
     state.view = 'setup';

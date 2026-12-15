@@ -8,7 +8,9 @@
  *
  * Every POST body carries { org, site, path } for the page open in Experience Workspace.
  * To add a route: add a function to `routes`, validate its input, map the service's
- * response to a small shape, and add tests in test/worker.test.js.
+ * response to a small shape, and add tests in test/worker.test.js. A route that changes
+ * anything (creates, updates, marks done) goes in WRITE_ROUTES so the author needs edit
+ * access to the page, not just read access.
  */
 
 import {
@@ -18,6 +20,7 @@ import {
 const CACHE_TTL = 60000;
 const MAX_ITEMS = 100;
 const cache = new Map();
+const WRITE_ROUTES = new Set();
 
 export function resetCache() {
   cache.clear();
@@ -96,7 +99,7 @@ export async function handle(request, env = {}, now = Date.now()) {
     }
     const body = await readBody(request);
     const page = validatePage(body);
-    await authorize(request, page, env, now);
+    await authorize(request, page, env, now, { write: WRITE_ROUTES.has(route) });
     return json(await routes[route](body, env, now, page), 200, origin);
   } catch (error) {
     if (error instanceof HttpError) {

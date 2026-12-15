@@ -86,16 +86,17 @@ function updateHlxignore(root, name, worker, dryRun) {
 
 function updatePackageJson(root, name, dryRun) {
   const file = join(root, 'package.json');
-  if (!existsSync(file)) return 'no package.json: run the tests with  node --test tools/' + name + '/test/';
+  // A file glob, not a folder: Node 24's node --test no longer accepts a bare directory.
+  const folder = `tools/${name}/test/*.test.js`;
+  if (!existsSync(file)) return `no package.json: run the tests with  node --test ${folder}`;
   const pkg = JSON.parse(readFileSync(file, 'utf8'));
   const script = pkg.scripts?.test || '';
-  const folder = `tools/${name}/test/`;
-  if (script.includes(folder)) return 'package.json test script already includes the tests';
+  if (script.includes(`tools/${name}/test/`) || script.includes('tools/*/test/')) return 'package.json test script already includes the tests';
   if (!/\bnode\b.*--test\b/.test(script)) {
     return `package.json "test" does not use node --test: add ${folder} to your test runner yourself`;
   }
   if (!dryRun) {
-    pkg.scripts.test = `${script} ${folder}`;
+    pkg.scripts.test = `${script} "${folder}"`;
     writeFileSync(file, `${JSON.stringify(pkg, null, 2)}\n`);
   }
   return `added ${folder} to the package.json test script`;

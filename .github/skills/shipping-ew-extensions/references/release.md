@@ -75,6 +75,20 @@ Do this before you submit. It is the test of "anyone can deploy without help".
    - a caller from a non-allowed org gets a clear 403 from the worker.
 4. Fix any step you had to guess in the README.
 
+## Pre-submit review
+
+Reviewers asked for each of these on a winning entry. Check them before you submit:
+
+- [ ] **No personal defaults.** `ALLOWED_ORGS = ""` in every committed `wrangler.toml`. `DOCS_URL`, demo and doc links don't point at your own site, or are marked evaluation-only.
+- [ ] **Self-hosting is the recommended install.** A hosted copy handles authors' IMS tokens; offer it as "evaluation only".
+- [ ] **Test commands run on Node 24.** `node --test tools/{name}/test/*.test.js`, not a bare folder.
+- [ ] **No URL parameter decides where the token goes.** `worker-url` comes from site config (localhost override only). Token `message` listeners check `e.origin`.
+- [ ] **Mutating worker routes require write access**, not just read.
+- [ ] **Demo pages score well.** Lighthouse mobile 90+ and CLS 0 on every Try URL.
+- [ ] `check-extension.mjs` passes with no warnings you can't explain.
+
+When you deploy after clearing defaults, use `npx wrangler deploy --var ALLOWED_ORGS:{your-org}`: a plain deploy writes the empty value over your live worker's vars.
+
 ## Contest or nomination entry
 
 Start from `assets/nomination.md`. Write it for judges who score these factors:

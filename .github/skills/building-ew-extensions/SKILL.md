@@ -45,11 +45,11 @@ EW extension progress:
 ## Golden rules (each one cost a debugging session)
 
 **SDK and lifecycle**
-1. Import the SDK **statically** at the top of the main module. A late or dynamic import can miss EW's one-time ready message.
+1. Import the SDK **statically** at the top of the main module. A late or dynamic import can miss EW's one-time ready message. The one safe alternative, for a demo that must paint before the SDK downloads, is `<script type="module" async src="https://da.live/nx/utils/sdk.js">` in the HTML plus `import(SDK_URL)` in the code (see sdk-and-events.md).
 2. `await DA_SDK` **never resolves outside EW.** Race it against a 4 s timeout and fall back to demo mode. Skip the SDK entirely when `window.parent === window` or `?demo` is set.
 3. Read `context.repo || context.site`, since both appear. Normalize `path`: drop `.html`, and map `/` to `/index` for the source API.
 4. Check `sdk.capabilities.X === 1` before using `liveDocument`, `sendHTMLReplace`, `chatTurnCompleted` or `dragDrop`. Wrap optional actions in `try` with a working fallback.
-5. Tokens expire. Keep the token in state and update it from `message` events where `e.source === window.parent && e.data?.token`. Read the current token at call time (`() => state.token`).
+5. Tokens expire. Keep the token in state and update it from `message` events where `e.source === window.parent`, `isEditorOrigin(e.origin)` (da.live, `*.da.live`, localhost) and `e.data?.token`. Read the current token at call time (`() => state.token`).
 
 **Reading the page**
 6. The live-document HTML from `subscribeLiveDocument` **leaves out the Metadata block**. For metadata, merge in the saved draft from the source API.
@@ -68,11 +68,13 @@ EW extension progress:
 15. Retry idempotent reads once. Never auto-retry writes: that duplicates issues, posts and pages.
 16. Don't rebuild a focused input or rich-text editor when state changes; patch it in place. Blur can fire before a toolbar click.
 17. Every action shows a result: busy text, a success toast that says what changed, or an error that says what to do next.
+18. No layout shift. The first paint draws the final layout as a skeleton (summary, tabs, demo bar, disabled buttons). Don't hide empty slots with `:empty { display: none }`, and add footers together with the results.
 
 **Security and generic design**
-18. Keep secrets, tokens and customer names out of code, demo data and the README. Workers hold secrets (`wrangler secret put`).
-19. The worker must check that the caller's IMS token can read `admin.da.live/source/{org}/{site}{path}.html` and that the org or site is allow-listed. CORS is not authorization.
-20. Never put site, block or brand names in code. Built-in word lists are fallbacks that config overrides. With no config, every feature works or hides itself. Never rewrite existing content to migrate it.
+19. Keep secrets, tokens, customer names and **personal defaults** out of code, demo data and the README. Commit `ALLOWED_ORGS = ""` and no docs or demo URLs on your own site. Workers hold secrets (`wrangler secret put`).
+20. A URL parameter must never choose where the token goes. `worker-url` comes from the site config; the URL may override it only when the panel runs on localhost.
+21. The worker must check that the caller's IMS token can read `admin.da.live/source/{org}/{site}{path}.html` and that the org or site is allow-listed. Routes that change anything also need **write** access (`X-da-actions` has `write`). CORS is not authorization.
+22. Never put site, block or brand names in code. Built-in word lists are fallbacks that config overrides. With no config, every feature works or hides itself. Never rewrite existing content to migrate it.
 
 ## Reference map (read only what the task needs)
 
@@ -96,12 +98,13 @@ EW extension progress:
 - `scripts/new-extension.mjs --name {kebab} --title "{Title}" [--worker] [--root .]` creates:
   - `tools/{name}.html` and `tools/{name}/`: controller, panel, CSS, lib, demo fixture, tests, icon and README.
   - With `--worker`, also `tools/{name}/worker/`.
-  - It adds `.hlxignore` entries and adds the test folder to `npm test` when that script runs `node --test`. It refuses to overwrite existing files.
+  - It adds `.hlxignore` entries and adds `tools/{name}/test/*.test.js` to `npm test` when that script runs `node --test` (Node 24 rejects a bare folder). It refuses to overwrite existing files.
 - `scripts/check-extension.mjs --name {kebab} [--root .]` runs pre-ship checks and exits with code 1 if any fail:
-  - static SDK import, timeout race and demo fallback;
+  - SDK import (static, or an HTML module tag plus dynamic import), timeout race and demo fallback;
+  - token listeners check `e.origin`; no URL parameter sets `worker-url` without a localhost gate;
   - `.hlxignore` entries; no secret-like strings;
-  - README sections; icon; Marketplace image size (1200×896);
-  - worker secrets not in `[vars]`.
+  - README sections, Node 24 test command (`*.test.js` glob), self-host recommended over a hosted copy; icon; Marketplace image size (1200×896);
+  - worker secrets not in `[vars]`, and `ALLOWED_ORGS` committed empty.
 
 Templates live in `assets/template/` (tokens `__NAME__`, `__TITLE__`, `__PREFIX__`). Scaffolded output passes the aem-boilerplate ESLint and Stylelint rules and its own tests.
 

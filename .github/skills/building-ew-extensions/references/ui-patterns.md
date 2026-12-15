@@ -4,6 +4,7 @@
 - [Structure](#structure)
 - [States every panel needs](#states-every-panel-needs)
 - [Rendering](#rendering)
+- [No layout shift while loading](#no-layout-shift-while-loading)
 - [CSS for a narrow iframe](#css-for-a-narrow-iframe)
 - [Copy and messages](#copy-and-messages)
 - [Accessibility](#accessibility)
@@ -35,6 +36,23 @@
 - Keep scroll position across renders of the same view. Scroll to the top on navigation.
 - Debounce search input (about 350 ms) and use a sequence guard on its fetch.
 - Remember the last choice per site in `localStorage` (`ew-{name}:{key}:{org}/{site}`), wrapped in `try`.
+
+## No layout shift while loading
+
+Marketplace "Try" links are public pages, and reviewers run Lighthouse on them. A panel that fills in after the SDK race scored CLS 0.94 and fixed to 0. Each cause below cost a real shift:
+
+| Cause | Fix |
+|---|---|
+| Summary, tabs or a status ring inserted after load | Render them in the first paint as a skeleton: placeholder ring, muted text, disabled tabs |
+| `.x-summary:empty { display: none }` | Never hide a slot that will be filled. Give it its final size |
+| A demo bar added after the 4 s SDK race | Decide demo mode before the first render (`?demo`, or `window.parent === window`) |
+| A footer added before the results | Add footers in the same render as the results |
+| Empty text lines (path, subtitle) | `min-height: 1.2em` |
+| A long subtitle wraps to two lines once filled | One line: `white-space: nowrap; overflow: hidden; text-overflow: ellipsis`, the full text in `title`, and `min-width: 0` on the flex child |
+| On a narrow (stacked) layout, the preview loads above the form and pushes it down | Hide the lower pane while loading (`.x-loading .x-form { display: none }` under the breakpoint). Preview heights vary too much to reserve |
+| Fetching the index, then the page | Fetch independent demo data in parallel |
+
+Measure with the recipe in testing-and-debugging.md at 360, 412 and 1280 px.
 
 ## CSS for a narrow iframe
 

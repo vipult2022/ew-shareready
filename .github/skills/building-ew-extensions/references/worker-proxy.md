@@ -34,6 +34,7 @@ Everything else (previews, checks, inserting, DA and AEM APIs) runs in the panel
    - `HEAD https://admin.da.live/source/{org}/{site}{path}.html` with that token must be 2xx. On 404, fall back to `https://api.aem.live/{org}/sites/{site}/source{path}.html`.
    - 401 means "session expired" and 403 means "no access". Never fall back on those.
    - Cache success for 5 minutes, keyed by `sha256(token)` plus the page. Never use the raw token as a key or log it.
+   - **Routes that change anything** (create, update, mark done, post) also need write access. DA answers with `X-da-actions: /{org}/{site}{path}.html=read,write`; require `write` in that list (403 otherwise). Cache the write flag with the success so a cached read can't pass a write route. The template's `authorize(…, { write: true })` and `WRITE_ROUTES` do this.
 4. **Rate limit** per token hash (for example 60 requests/minute) using an in-memory Map capped at about 1000 entries.
 5. **Body**: JSON only (415 otherwise), a size cap (for example 200 KB, 413), and an object, not an array.
 6. **Outbound URLs** from the body (image proxy, page URL to scrape):
@@ -61,12 +62,13 @@ main = "src/index.js"
 compatibility_date = "2025-10-01"
 
 [vars]
-ALLOWED_ORGS = "my-org"          # required
+ALLOWED_ORGS = ""                # required; commit it empty, each admin sets their own
 # ALLOWED_ORIGINS = ""           # optional override
 # ALLOW_WRITE = "yes"
 ```
 
 - Set secrets with `npx wrangler secret put API_TOKEN`. **Never** put them in `[vars]`, the README or a test fixture that looks real.
+- Commit `[vars]` with no personal defaults (your org, your docs site). `wrangler deploy` **replaces** the live vars with the file's values, so deploying a clean checkout wipes your own `ALLOWED_ORGS`. Deploy with `npx wrangler deploy --var ALLOWED_ORGS:my-org`, or keep a git-ignored local copy.
 - Document every secret and var at the top of `wrangler.toml`: what it is, where to get it and the minimum scopes.
 - Workers KV is needed only for state that must persist (for example Figma handoffs). Most extensions need none: keep state in the third party (Jira issue properties, an Airtable field).
 
