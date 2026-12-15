@@ -27,7 +27,7 @@ https://github.com/user-attachments/assets/621f4787-b844-43c7-bf3e-fb0925e5c864
 
 ![Publish (reviewed) dialog: approved, nothing changed since, the list of what goes live and a Publish button that closes NWB-42 with a link to the live page](docs/publish.png)
 
-- **Try it now, no setup:** [panel demo](https://main--ew-shareready--vipult2022.aem.page/tools/reviewloop/panel.html?demo=1) · [Request review demo](https://main--ew-shareready--vipult2022.aem.page/tools/reviewloop/request.html?demo=1) · [Publish (reviewed) demo](https://main--ew-shareready--vipult2022.aem.page/tools/reviewloop/publish.html?demo=1)
+- **Try it now, no setup:** [demo with sample data](#try-it) (evaluation only, no sign-in)
 - **Third party:** Atlassian Jira Cloud (REST API v3)
 - **Cost:** free. Jira Cloud Free (up to 10 users) and the Cloudflare Workers free tier are enough.
 
@@ -128,11 +128,6 @@ The demos use a sample Northwind Bank page (a fictional brand). They need no EW,
 | 4 | Panel | Click **Approve**. The panel says *Approved: ready to publish*. |
 | 5 | [Publish (reviewed)](https://main--ew-shareready--vipult2022.aem.page/tools/reviewloop/publish.html?demo=1) | Shows the approval and **Publish**. Use **Reset** in the panel to start again. |
 
-The live demo site, with a real Jira project behind it:
-
-- Page: https://main--ew-shareready--vipult2022.aem.page/offers/summer-savings
-- Edit (needs access to the `vipult2022` org): https://da.live/canvas#/vipult2022/ew-shareready/offers/summer-savings
-
 ## Install
 
 You need:
@@ -143,38 +138,48 @@ You need:
 
 Unlike ShareReady's previews, ReviewLoop always needs the worker, because every screen talks to Jira. Setup takes about 20 minutes.
 
-### Option A: use the hosted copy
+### Option A: host your own copy (recommended)
 
-Open your site config at `https://da.live/config#/{org}/{site}/` and add the rows below. If a sheet doesn't exist yet, add it with the **+** button next to the sheet tabs.
-
-**`library` sheet:** adds the panel to the Extensions menu.
-
-| title | path | icon | experience |
-| --- | --- | --- | --- |
-| ReviewLoop | `https://main--ew-shareready--vipult2022.aem.page/tools/reviewloop/panel.html` | `https://main--ew-shareready--vipult2022.aem.page/tools/reviewloop/icon.svg` | `inline` |
-
-**`prepare` sheet:** adds the two dialogs to the Prepare menu (the **⋯** button next to Publish).
-
-| title | path | icon | experience |
-| --- | --- | --- | --- |
-| Request review | `https://main--ew-shareready--vipult2022.aem.page/tools/reviewloop/request.html` | `https://main--ew-shareready--vipult2022.aem.page/tools/reviewloop/icon.svg` | `fullsize-dialog` |
-| Publish (reviewed) | `https://main--ew-shareready--vipult2022.aem.page/tools/reviewloop/publish.html` | `https://main--ew-shareready--vipult2022.aem.page/tools/reviewloop/icon.svg` | `fullsize-dialog` |
-
-**`reviewloop` and `reviewloop-types` sheets:** point at your worker and describe your review types. See [Configuration](#configuration).
-
-Save the config and reload EW. Open a page, then **Extensions › ReviewLoop**.
-
-The hosted copy runs in your browser. It talks only to Adobe's APIs (with your own sign-in) and to the worker URL you configure.
-
-### Option B: host your own copy
-
-To pin a version or change the code, copy this folder into your own site's repository:
+The screens work with your authors' Adobe sign-in (their IMS token), so run them from code your organisation controls and reviews. Copy this folder into your site's repository:
 
 ```text
 tools/reviewloop/
 ```
 
-Then use your own site's URLs in the `library` and `prepare` rows (for example `https://main--{site}--{org}.aem.live/tools/reviewloop/panel.html`). The files are plain JavaScript, HTML and CSS with no build step and no dependencies. Add `tools/reviewloop/test/*`, `tools/reviewloop/worker/*` and `tools/reviewloop/docs/*` to `.hlxignore` so they aren't served.
+The files are plain JavaScript, HTML and CSS with no build step and no dependencies. Add `tools/reviewloop/test/*`, `tools/reviewloop/worker/*` and `tools/reviewloop/docs/*` to `.hlxignore` so they aren't served.
+
+Then open your site config at `https://da.live/config#/{org}/{site}/` and add the rows below. If a sheet doesn't exist yet, add it with the **+** button next to the sheet tabs.
+
+**`library` sheet:** adds the panel to the Extensions menu.
+
+| title | path | icon | experience |
+| --- | --- | --- | --- |
+| ReviewLoop | `https://main--{site}--{org}.aem.live/tools/reviewloop/panel.html` | `https://main--{site}--{org}.aem.live/tools/reviewloop/icon.svg` | `inline` |
+
+**`prepare` sheet:** adds the two dialogs to the Prepare menu (the **⋯** button next to Publish).
+
+| title | path | icon | experience |
+| --- | --- | --- | --- |
+| Request review | `https://main--{site}--{org}.aem.live/tools/reviewloop/request.html` | `https://main--{site}--{org}.aem.live/tools/reviewloop/icon.svg` | `fullsize-dialog` |
+| Publish (reviewed) | `https://main--{site}--{org}.aem.live/tools/reviewloop/publish.html` | `https://main--{site}--{org}.aem.live/tools/reviewloop/icon.svg` | `fullsize-dialog` |
+
+**`reviewloop` and `reviewloop-types` sheets:** point at your worker and describe your review types. See [Configuration](#configuration).
+
+Save the config and reload EW. Open a page, then **Extensions › ReviewLoop**.
+
+The screens run in your browser. They talk only to Adobe's APIs (with your own sign-in) and to the worker URL you configure.
+
+### Option B: try the demo copy (evaluation only)
+
+To try it on a test site before hosting it, point the rows at the demo copy instead. It is served from the author's demo site, can change without notice and receives the IMS token of whoever opens it, so don't use it with real authors or content.
+
+| title | path | icon | experience |
+| --- | --- | --- | --- |
+| ReviewLoop | `https://main--ew-shareready--vipult2022.aem.page/tools/reviewloop/panel.html` | `https://main--ew-shareready--vipult2022.aem.page/tools/reviewloop/icon.svg` | `inline` |
+| Request review | `https://main--ew-shareready--vipult2022.aem.page/tools/reviewloop/request.html` | `https://main--ew-shareready--vipult2022.aem.page/tools/reviewloop/icon.svg` | `fullsize-dialog` |
+| Publish (reviewed) | `https://main--ew-shareready--vipult2022.aem.page/tools/reviewloop/publish.html` | `https://main--ew-shareready--vipult2022.aem.page/tools/reviewloop/icon.svg` | `fullsize-dialog` |
+
+The first row goes in the `library` sheet, the other two in the `prepare` sheet.
 
 ## Set up Jira
 

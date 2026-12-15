@@ -27,7 +27,7 @@ https://github.com/user-attachments/assets/b481b417-31ab-453f-a071-597d7b5329a2
 
 ![The four formats on the published Northwind Bank page: a savings rates table, account cards with photos, an FAQ accordion and branch details as text](docs/page.png)
 
-- **Try it now, no setup:** [panel demo with sample data](https://main--ew-shareready--vipult2022.aem.page/tools/airtable.html?demo=1)
+- **Try it now, no setup:** [demo with sample data](#try-it) (evaluation only, no sign-in)
 - **Third party:** Airtable (Web API, read only)
 - **Cost:** free. The Airtable Free plan is enough; the optional worker fits the Cloudflare Workers free tier.
 
@@ -80,11 +80,6 @@ The [demo](https://main--ew-shareready--vipult2022.aem.page/tools/airtable.html?
 | 4 | **Source › Branches** as **Text**: phone numbers become links. |
 | 5 | **Copy**, then paste into any rich text editor. **Insert** works inside EW. |
 
-The live demo site uses a real Airtable base with the same tables:
-
-- Page: https://main--ew-shareready--vipult2022.aem.page/airtable-demo
-- Edit (needs access to the `vipult2022` org): https://da.live/canvas#/vipult2022/ew-shareready/airtable-demo
-
 ## Install
 
 You need:
@@ -95,21 +90,9 @@ You need:
 
 Setup takes about 5 minutes.
 
-### Option A: use the hosted copy
+### Option A: host your own copy (recommended)
 
-Open your site config at `https://da.live/config#/{org}/{site}/` and add this row to the **`library`** sheet. If the sheet doesn't exist yet, add it with the **+** button next to the sheet tabs.
-
-| title | path | icon | experience |
-| --- | --- | --- | --- |
-| Airtable | `https://main--ew-shareready--vipult2022.aem.page/tools/airtable.html` | `https://main--ew-shareready--vipult2022.aem.page/tools/airtable/icon.svg` | `inline` |
-
-Save the config and reload EW. Open a page, then **Extensions › Airtable**. Optionally add named sources and settings ([Configuration](#configuration)).
-
-The hosted copy runs in your browser. It talks only to Airtable (with the token you give it, or through your own worker) and to Adobe's APIs with your own sign-in.
-
-### Option B: host your own copy
-
-To pin a version or change the code, copy these into your own site's repository:
+The panel works with your authors' Adobe sign-in (their IMS token), so run it from code your organisation controls and reviews. Copy these into your site's repository:
 
 ```text
 tools/airtable.html
@@ -118,7 +101,25 @@ blocks/table/       (optional, see Blocks)
 blocks/accordion/   (optional, see Blocks)
 ```
 
-Then use your own site's URLs in the `library` row (for example `https://main--{site}--{org}.aem.live/tools/airtable.html`). The files are plain JavaScript, HTML and CSS with no build step and no dependencies. Add `tools/airtable/test/*`, `tools/airtable/worker/*`, `tools/airtable/docs/*` and `tools/airtable/demo/*.mjs` to `.hlxignore` so they aren't served.
+The files are plain JavaScript, HTML and CSS with no build step and no dependencies. Add `tools/airtable/test/*`, `tools/airtable/worker/*`, `tools/airtable/docs/*` and `tools/airtable/demo/*.mjs` to `.hlxignore` so they aren't served.
+
+Then open your site config at `https://da.live/config#/{org}/{site}/` and add this row to the **`library`** sheet. If the sheet doesn't exist yet, add it with the **+** button next to the sheet tabs.
+
+| title | path | icon | experience |
+| --- | --- | --- | --- |
+| Airtable | `https://main--{site}--{org}.aem.live/tools/airtable.html` | `https://main--{site}--{org}.aem.live/tools/airtable/icon.svg` | `inline` |
+
+Save the config and reload EW. Open a page, then **Extensions › Airtable**. Optionally add named sources and settings ([Configuration](#configuration)).
+
+The panel runs in your browser. It talks only to Airtable (with the token you give it, or through your own worker) and to Adobe's APIs with your own sign-in.
+
+### Option B: try the demo copy (evaluation only)
+
+To try the panel on a test site before hosting it, point the `library` row at the demo copy instead. It is served from the author's demo site, can change without notice and receives the IMS token of whoever opens it, so don't use it with real authors or content.
+
+| title | path | icon | experience |
+| --- | --- | --- | --- |
+| Airtable | `https://main--ew-shareready--vipult2022.aem.page/tools/airtable.html` | `https://main--ew-shareready--vipult2022.aem.page/tools/airtable/icon.svg` | `inline` |
 
 ## Connect Airtable
 

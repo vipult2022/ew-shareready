@@ -25,7 +25,7 @@ https://github.com/user-attachments/assets/1589db45-57fa-4ec4-8a5f-301e9d77db42
 
 ![The Spring Savings Event 2027 page as published, created from the Notion brief in one click: the title, intro, hero image, lists, a callout, a rates table, a quote and an FAQ accordion](docs/page.png)
 
-- **Try it now, no setup:** [panel demo with sample data](https://main--ew-shareready--vipult2022.aem.page/tools/notion.html?demo=1)
+- **Try it now, no setup:** [demo with sample data](#try-it) (evaluation only, no sign-in)
 - **Third party:** Notion (public API through a small worker, read, plus one optional write: the new page's link)
 - **Cost:** free. Any Notion plan works, including Free. The worker fits the Cloudflare Workers free tier.
 
@@ -77,10 +77,6 @@ The [demo](https://main--ew-shareready--vipult2022.aem.page/tools/notion.html?de
 | 4 | Untick **Metadata block** or **Title as heading** and watch the preview change. |
 | 5 | **Copy**, then paste into any rich text editor. **Insert** and **Create page** work inside EW. |
 
-The demo site is connected to a real Notion workspace with the same database:
-
-- Edit a page (needs access to the `vipult2022` org): https://da.live/canvas#/vipult2022/ew-shareready/index, then **Extensions › Notion**
-
 ## Install
 
 You need:
@@ -92,21 +88,9 @@ You need:
 
 Setup takes about 10 minutes.
 
-### Option A: use the hosted copy
+### Option A: host your own copy (recommended)
 
-Open your site config at `https://da.live/config#/{org}/{site}/` and add this row to the **`library`** sheet. If the sheet doesn't exist yet, add it with the **+** button next to the sheet tabs.
-
-| title | path | icon |
-| --- | --- | --- |
-| Notion | `https://main--ew-shareready--vipult2022.aem.page/tools/notion.html` | `https://main--ew-shareready--vipult2022.aem.page/tools/notion/icon.svg` |
-
-Then [connect Notion](#connect-notion) and add your worker to the `notion` sheet. Save the config and reload EW. Open a page, then **Extensions › Notion**.
-
-The hosted copy runs in your browser. It talks only to your own worker and to Adobe's APIs with your own sign-in.
-
-### Option B: host your own copy
-
-To pin a version or change the code, copy these into your own site's repository:
+The panel works with your authors' Adobe sign-in (their IMS token), so run it from code your organisation controls and reviews. Copy these into your site's repository:
 
 ```text
 tools/notion.html
@@ -115,7 +99,25 @@ blocks/table/       (if your pages have tables)
 blocks/accordion/   (if your pages have toggles)
 ```
 
-Then use your own site's URLs in the `library` row (for example `https://main--{site}--{org}.aem.live/tools/notion.html`). The files are plain JavaScript, HTML and CSS with no build step and no dependencies, and the folder needs nothing from the rest of this repo. Add `tools/notion/test/*`, `tools/notion/worker/*`, `tools/notion/docs/*` and `tools/notion/demo/*.mjs` to `.hlxignore` so they aren't served.
+The files are plain JavaScript, HTML and CSS with no build step and no dependencies, and the folder needs nothing from the rest of this repo. Add `tools/notion/test/*`, `tools/notion/worker/*`, `tools/notion/docs/*` and `tools/notion/demo/*.mjs` to `.hlxignore` so they aren't served.
+
+Then open your site config at `https://da.live/config#/{org}/{site}/` and add this row to the **`library`** sheet. If the sheet doesn't exist yet, add it with the **+** button next to the sheet tabs.
+
+| title | path | icon |
+| --- | --- | --- |
+| Notion | `https://main--{site}--{org}.aem.live/tools/notion.html` | `https://main--{site}--{org}.aem.live/tools/notion/icon.svg` |
+
+Then [connect Notion](#connect-notion) and add your worker to the `notion` sheet. Save the config and reload EW. Open a page, then **Extensions › Notion**.
+
+The panel runs in your browser. It talks only to your own worker and to Adobe's APIs with your own sign-in.
+
+### Option B: try the demo copy (evaluation only)
+
+To try the panel on a test site before hosting it, point the `library` row at the demo copy instead. It is served from the author's demo site, can change without notice and receives the IMS token of whoever opens it, so don't use it with real authors or content.
+
+| title | path | icon |
+| --- | --- | --- |
+| Notion | `https://main--ew-shareready--vipult2022.aem.page/tools/notion.html` | `https://main--ew-shareready--vipult2022.aem.page/tools/notion/icon.svg` |
 
 ## Connect Notion
 

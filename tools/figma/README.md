@@ -21,7 +21,7 @@ https://github.com/user-attachments/assets/0f0afcbb-b357-40b0-9085-dc28b3acab48
   </tr>
 </table>
 
-Step by step, as in the [panel demo](https://main--ew-shareready--vipult2022.aem.page/tools/figma.html?demo=1):
+Step by step, as in the [panel demo](#try-it):
 
 <table>
   <tr>
@@ -38,7 +38,7 @@ Step by step, as in the [panel demo](https://main--ew-shareready--vipult2022.aem
   </tr>
 </table>
 
-- **Try it now, no setup:** [panel demo with a sample design](https://main--ew-shareready--vipult2022.aem.page/tools/figma.html?demo=1)
+- **Try it now, no setup:** [demo with sample data](#try-it) (evaluation only, no sign-in)
 - **Third party:** Figma: a Figma plugin that sends designs out, and optionally Figma's REST API to read a pasted link
 - **Cost:** free. With the plugin, any Figma plan works, including Starter, and the plugin can run as a private development plugin. Pasting links needs a Figma token from a paid Dev or Full seat to be practical (see [rate limits](#figmas-rate-limits)). The worker fits the Cloudflare Workers free tier.
 
@@ -101,10 +101,6 @@ The [demo](https://main--ew-shareready--vipult2022.aem.page/tools/figma.html?dem
 | 4 | Scroll to the **design check**: 77%, because the sample page was built without the FAQ. The missing heading and questions are listed. |
 | 5 | **Build with AI**, **Insert**, **Create page** and **Mark built** work inside EW. |
 
-The demo site is connected to a real worker:
-
-- Edit a page (needs access to the `vipult2022` org): https://da.live/canvas#/vipult2022/ew-shareready/index, then **Extensions › Figma**
-
 ## Install
 
 You need:
@@ -116,28 +112,34 @@ You need:
 
 Setup takes about 15 minutes: the worker, then the panel, then the plugin.
 
-### Option A: use the hosted panel
+### Option A: host your own copy (recommended)
 
-Open your site config at `https://da.live/config#/{org}/{site}/` and add this row to the **`library`** sheet. If the sheet doesn't exist yet, add it with the **+** button next to the sheet tabs.
-
-| title | path | icon |
-| --- | --- | --- |
-| Figma | `https://main--ew-shareready--vipult2022.aem.page/tools/figma.html` | `https://main--ew-shareready--vipult2022.aem.page/tools/figma/icon.svg` |
-
-Then [set up the worker](#set-up-the-worker) and add it to the `figma` sheet. Save the config and reload EW. Open a page, then **Extensions › Figma**.
-
-The hosted panel runs in your browser. It talks only to your own worker and to Adobe's APIs with your own sign-in.
-
-### Option B: host your own copy
-
-To pin a version or change the code, copy these into your own site's repository:
+The panel works with your authors' Adobe sign-in (their IMS token), so run it from code your organisation controls and reviews. Copy these into your site's repository:
 
 ```text
 tools/figma.html
 tools/figma/
 ```
 
-Then use your own site's URLs in the `library` row (for example `https://main--{site}--{org}.aem.live/tools/figma.html`). The files are plain JavaScript, HTML and CSS with no build step and no dependencies, and the folder needs nothing from the rest of this repo. Add `tools/figma/test/*`, `tools/figma/worker/*`, `tools/figma/docs/*`, `tools/figma/demo/*.mjs` and `tools/figma/plugin/*` to `.hlxignore` so they aren't served.
+The files are plain JavaScript, HTML and CSS with no build step and no dependencies, and the folder needs nothing from the rest of this repo. Add `tools/figma/test/*`, `tools/figma/worker/*`, `tools/figma/docs/*`, `tools/figma/demo/*.mjs` and `tools/figma/plugin/*` to `.hlxignore` so they aren't served.
+
+Then open your site config at `https://da.live/config#/{org}/{site}/` and add this row to the **`library`** sheet. If the sheet doesn't exist yet, add it with the **+** button next to the sheet tabs.
+
+| title | path | icon |
+| --- | --- | --- |
+| Figma | `https://main--{site}--{org}.aem.live/tools/figma.html` | `https://main--{site}--{org}.aem.live/tools/figma/icon.svg` |
+
+Then [set up the worker](#set-up-the-worker) and add it to the `figma` sheet. Save the config and reload EW. Open a page, then **Extensions › Figma**.
+
+The panel runs in your browser. It talks only to your own worker and to Adobe's APIs with your own sign-in.
+
+### Option B: try the demo copy (evaluation only)
+
+To try the panel on a test site before hosting it, point the `library` row at the demo copy instead. It is served from the author's demo site, can change without notice and receives the IMS token of whoever opens it, so don't use it with real authors or content.
+
+| title | path | icon |
+| --- | --- | --- |
+| Figma | `https://main--ew-shareready--vipult2022.aem.page/tools/figma.html` | `https://main--ew-shareready--vipult2022.aem.page/tools/figma/icon.svg` |
 
 ## Set up the worker
 
