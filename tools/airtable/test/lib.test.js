@@ -5,7 +5,7 @@ import {
   buildContent, imagesIn, markdownToHtml, parseAttachments, suggestFormat, inlineValue,
 } from '../lib/format.js';
 import { orderFields, defaultFields, searchRecords } from '../lib/fields.js';
-import { parseSettings, parseSources } from '../lib/config.js';
+import { parseSettings, parseSources, isEditorOrigin } from '../lib/config.js';
 import {
   demoConnection, tokenConnection, savedToken, saveToken, TOKEN_PATTERN,
 } from '../lib/connection.js';
@@ -213,4 +213,10 @@ test('image names and folders are safe', () => {
   assert.equal(slug('Everyday Checking.JPG'), 'everyday-checking');
   assert.equal(cleanFolder('/media/../airtable/'), '/media/airtable');
   assert.equal(cleanFolder(''), '/media/airtable');
+});
+
+test('isEditorOrigin: only da.live may post a fresh token', () => {
+  ['https://da.live', 'https://stage.da.live', 'http://localhost:3000'].forEach((o) => assert.ok(isEditorOrigin(o), o));
+  ['https://evil.example', 'https://da.live.evil.example', 'https://evilda.live', 'http://da.live', 'null', '']
+    .forEach((o) => assert.ok(!isEditorOrigin(o), o));
 });

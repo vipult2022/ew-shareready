@@ -46,6 +46,9 @@ export function parseConfig(json) {
 /** Config overrides from the plugin URL, e.g. shareready.html?host=www.example.com */
 export const isLocalHost = (host) => /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(String(host || ''));
 
+/** Origins allowed to post a fresh IMS token: da.live (EW) and a local da.live for development. */
+export const isEditorOrigin = (origin) => /^(https:\/\/([a-z0-9-]+\.)*da\.live|http:\/\/localhost(:\d+)?)$/.test(String(origin || ''));
+
 /**
  * Settings from the plugin URL, for testing. worker-url only when the plugin runs on localhost:
  * the plugin sends the author's IMS token to the worker, so a link must not choose it.

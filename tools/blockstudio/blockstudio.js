@@ -9,6 +9,7 @@ import DA_SDK from 'https://da.live/nx/utils/sdk.js';
 import createPanel from './panel.js';
 import {
   parseHtml, blockElements, cleanBlock, signature, outline, previewUrl, classesOf, blockName,
+  isEditorOrigin,
 } from './lib/live.js';
 import {
   parseBlock, layout, applyOp, applyOps, pushOp, buildBlock, items, options, findField, ICON_TOKEN,
@@ -1229,7 +1230,8 @@ async function startLive(sdk) {
   };
   token = sdk.token || '';
   window.addEventListener('message', (e) => {
-    if (e.source === window.parent && e.data?.token) token = e.data.token;
+    if (e.source !== window.parent || !isEditorOrigin(e.origin)) return;
+    if (e.data?.token) token = e.data.token;
   });
   pageUrl = `https://main--${context.repo}--${context.org}.aem.live${context.path}`;
   const { actions = {}, capabilities = {} } = sdk;

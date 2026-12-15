@@ -79,6 +79,9 @@ export function parseConfig(json) {
 
 export const isLocalHost = (host) => /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(String(host || ''));
 
+/** Origins allowed to post a fresh IMS token: da.live (EW) and a local da.live for development. */
+export const isEditorOrigin = (origin) => /^(https:\/\/([a-z0-9-]+\.)*da\.live|http:\/\/localhost(:\d+)?)$/.test(String(origin || ''));
+
 /**
  * Lets ?worker-url=… override the sheet while testing on localhost only: the screens send
  * the author's IMS token to the worker, so a link must not choose it.

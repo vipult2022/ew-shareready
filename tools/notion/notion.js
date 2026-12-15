@@ -1,7 +1,7 @@
 // eslint-disable-next-line import/no-unresolved
 import DA_SDK from 'https://da.live/nx/utils/sdk.js';
 import {
-  DA_ADMIN, parseSettings, parseSources, loadSiteConfig,
+  DA_ADMIN, parseSettings, parseSources, loadSiteConfig, isEditorOrigin,
 } from './lib/config.js';
 import { workerConnection, demoConnection } from './lib/connection.js';
 import {
@@ -160,7 +160,8 @@ async function startLive(sdk) {
   state.ims = sdk.token;
   state.mode = sdk.capabilities?.liveDocument === 1 ? 'ew' : 'da';
   window.addEventListener('message', (e) => {
-    if (e.source === window.parent && e.data?.token) state.ims = e.data.token;
+    if (e.source !== window.parent || !isEditorOrigin(e.origin)) return;
+    if (e.data?.token) state.ims = e.data.token;
   });
   if (state.mode === 'ew') {
     try {

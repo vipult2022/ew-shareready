@@ -5,7 +5,9 @@
 
 // eslint-disable-next-line import/no-unresolved
 import DA_SDK from 'https://da.live/nx/utils/sdk.js';
-import { loadConfig, withQuery, parseConfig } from './config.js';
+import {
+  loadConfig, withQuery, parseConfig, isEditorOrigin,
+} from './config.js';
 import { createApi, createDemoApi, DEMO_AUTHOR } from './api.js';
 import {
   pageInfo, refreshPreview, publishPage, readDraft,
@@ -69,7 +71,8 @@ function startDemo() {
 function startLive(sdk) {
   let { token } = sdk;
   window.addEventListener('message', (e) => {
-    if (e.source === window.parent && e.data?.token) token = e.data.token;
+    if (e.source !== window.parent || !isEditorOrigin(e.origin)) return;
+    if (e.data?.token) token = e.data.token;
   });
   const auth = (url, opts = {}) => fetch(url, {
     ...opts,

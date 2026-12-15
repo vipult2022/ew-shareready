@@ -9,7 +9,7 @@ import {
 } from './lib/metadata-block.js';
 import {
   createFetcher, fetchSource, loadConfig, configFromQuery, loadBulk, bulkFor, findSiteIndex,
-  loadImageInfo, siteOrigins,
+  loadImageInfo, siteOrigins, isEditorOrigin,
 } from './lib/sources.js';
 import {
   DEMO_PAGES, DEMO_HOST, DEMO_BRAND, demoUrl, demoIndexUrl,
@@ -249,7 +249,8 @@ async function startLive(sdk) {
   state.fetcher.setToken(sdk.token);
   state.mode = sdk.capabilities?.liveDocument === 1 ? 'ew' : 'da';
   window.addEventListener('message', (e) => {
-    if (e.source === window.parent && e.data?.token) state.fetcher.setToken(e.data.token);
+    if (e.source !== window.parent || !isEditorOrigin(e.origin)) return;
+    if (e.data?.token) state.fetcher.setToken(e.data.token);
   });
   panel.render();
 

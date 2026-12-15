@@ -6,7 +6,7 @@ import { runChecks, platformIssues } from './lib/checks.js';
 import { renderPreview } from './lib/previews.js';
 import {
   createFetcher, fetchSource, loadConfig, configFromQuery, loadBulk, bulkFor, findSiteIndex,
-  loadImageInfo, siteOrigins,
+  loadImageInfo, siteOrigins, isEditorOrigin,
 } from './lib/sources.js';
 import {
   docPath, webPath, getStatus, describeStatus, publishPage, withUtm, utmFor, campaignFor,
@@ -751,7 +751,8 @@ async function startLive(sdk) {
   };
   state.fetcher.setToken(sdk.token);
   window.addEventListener('message', (e) => {
-    if (e.source === window.parent && e.data?.token) state.fetcher.setToken(e.data.token);
+    if (e.source !== window.parent || !isEditorOrigin(e.origin)) return;
+    if (e.data?.token) state.fetcher.setToken(e.data.token);
   });
   render();
 
