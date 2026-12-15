@@ -58,7 +58,7 @@ const state = {
   sdk: null,
   context: null,
   fetcher: createFetcher(null),
-  config: configFromQuery(window.location.search),
+  config: configFromQuery(window.location.search, window.location.hostname),
   bulk: {},
   index: null,
   images: new Map(),
@@ -756,7 +756,8 @@ async function startLive(sdk) {
   render();
 
   const settings = loadConfig(state.fetcher, state.context).then((config) => {
-    state.config = { ...config, ...configFromQuery(window.location.search) };
+    const query = configFromQuery(window.location.search, window.location.hostname);
+    state.config = { ...config, ...query };
     renderSteps();
   });
   const bulk = loadBulk(state.fetcher, state.context).then((json) => {

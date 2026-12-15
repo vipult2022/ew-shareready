@@ -29,7 +29,7 @@ const state = {
   sdk: null,
   context: null,
   fetcher: createFetcher(null),
-  config: configFromQuery(window.location.search),
+  config: configFromQuery(window.location.search, window.location.hostname),
   bulk: {},
   index: null,
   indexError: null,
@@ -255,7 +255,8 @@ async function startLive(sdk) {
 
   // The page is read while config loads; bulk metadata and the index re-check when they land.
   settings = loadConfig(state.fetcher, state.context).then((config) => {
-    state.config = { ...config, ...configFromQuery(window.location.search) };
+    const query = configFromQuery(window.location.search, window.location.hostname);
+    state.config = { ...config, ...query };
   });
   loadBulk(state.fetcher, state.context).then((bulk) => {
     if (!bulk) return;

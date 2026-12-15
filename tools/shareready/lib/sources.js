@@ -44,9 +44,16 @@ export function parseConfig(json) {
 }
 
 /** Config overrides from the plugin URL, e.g. shareready.html?host=www.example.com */
-export function configFromQuery(search) {
+export const isLocalHost = (host) => /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(String(host || ''));
+
+/**
+ * Settings from the plugin URL, for testing. worker-url only when the plugin runs on localhost:
+ * the plugin sends the author's IMS token to the worker, so a link must not choose it.
+ */
+export function configFromQuery(search, host = '') {
   const params = new URLSearchParams(search);
   return CONFIG_KEYS.reduce((acc, key) => {
+    if (key === 'worker-url' && !isLocalHost(host)) return acc;
     if (params.get(key)) acc[key] = params.get(key);
     return acc;
   }, {});

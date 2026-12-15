@@ -433,7 +433,7 @@ npx -y @adobe/aem-cli up
 
 - **Locally:** open http://localhost:3000/tools/shareready.html?demo and http://localhost:3000/tools/shareready/publish.html?demo.
 - **Inside EW:** add `?ref=local` to the EW URL to load the extension from `localhost:3000`.
-- **Run the worker locally:** `cd worker && npx wrangler dev`. Then add a `worker-url` query parameter to the dialog URL (every `shareready` key can be overridden this way when testing).
+- **Run the worker locally:** `cd worker && npx wrangler dev`. Then open the dialog from `localhost:3000` (`aem up`) and add `?worker-url=http://localhost:8787`. Every `shareready` key can be overridden in the URL when testing, but `worker-url` only on `localhost`: the dialog sends the author's IMS token to the worker, so a link must not choose it.
 
 This repository is also the demo site. It's based on the [AEM boilerplate](https://github.com/adobe/aem-boilerplate) and its content comes from `https://content.da.live/vipult2022/ew-shareready/`. Files in `.hlxignore` (the worker, tests and docs) aren't served.
 

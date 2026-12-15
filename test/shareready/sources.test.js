@@ -31,6 +31,11 @@ test('reads the shareready sheet from a multi-sheet site config', () => {
 
 test('takes known config keys from the plugin URL only', () => {
   assert.deepEqual(configFromQuery('?host=www.example.com&token=nope&brand='), { host: 'www.example.com' });
+  // A link must not choose where the IMS token goes, except when testing on localhost.
+  const attack = '?worker-url=https://evil.example&brand=Demo';
+  assert.deepEqual(configFromQuery(attack, 'main--site--org.aem.page'), { brand: 'Demo' });
+  assert.deepEqual(configFromQuery(attack), { brand: 'Demo' });
+  assert.equal(configFromQuery(attack, 'localhost')['worker-url'], 'https://evil.example');
 });
 
 test('bulk metadata matches globs and later rows win', () => {
