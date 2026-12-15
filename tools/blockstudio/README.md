@@ -174,6 +174,7 @@ Special fields:
 | `variants` | `media-left, media-right, full-width` | Variants added to the Variant dropdown |
 | `items` | `faq, step`, or `all` | Rows with these keys are always items. `all` turns detection of options off. The `label` column names the items ("Slide") |
 | `icons` | `lock, piggy, phone` | Icons offered in the picker, in addition to the site's |
+| `docs-url` | `https://wiki.example.com/block-studio` | Block `*` only. Where the panel's Help link goes, for example your team's guide. With no row, the link is hidden |
 | `editors` | `ana@example.com, @example.com` | Block `*` only. Who can change field names and limits in the panel: emails, or `@domain` for everyone at a domain. See [Who can change field names](#who-can-change-field-names) |
 
 Example, as used by the demo:

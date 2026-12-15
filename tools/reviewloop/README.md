@@ -249,6 +249,7 @@ Two sheets in the site config (`https://da.live/config#/{org}/{site}/`). Jira it
 | key | value | Default | Meaning |
 | --- | --- | --- | --- |
 | `worker-url` | `https://reviewloop.{your-subdomain}.workers.dev` | none | Your worker. Required. |
+| `docs-url` | `https://wiki.example.com/reviewloop` | none | Where the "How to set up the worker" link goes (https only). Without it the link is hidden. |
 | `due-days` | `2` | `2` | Working days until a review is due, when a type doesn't set its own. |
 | `require-approval` | `true` or `false` | `false` | `true` disables **Publish anyway** in Publish (reviewed). |
 

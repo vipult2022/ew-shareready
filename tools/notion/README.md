@@ -154,6 +154,7 @@ Both sheets live in the site config at `https://da.live/config#/{org}/{site}/`. 
 | key | value | default |
 | --- | --- | --- |
 | `worker-url` | Your worker, e.g. `https://notion.my-team.workers.dev`. Required. | |
+| `docs-url` | Where the panel's help link goes, e.g. your team's setup guide (https only). Without it the link is hidden. | |
 | `new-page-folder` | Where **Create page** suggests new pages, when a page has no path property. | `/drafts` |
 | `path-property` | The Notion property with the page's path, e.g. `/offers/spring-savings`. | `Page path` |
 | `description-property` | The property that becomes the `Description` metadata. | `Description` |
@@ -161,7 +162,7 @@ Both sheets live in the site config at `https://da.live/config#/{org}/{site}/`. 
 | `image-folder` | Where copied images go in Document Authoring. | `/media/notion` |
 | `allow-browse` | `no` limits authors to the named sources below. | `yes` |
 
-Any setting can also go in the panel URL for testing, for example `tools/notion.html?image-folder=/media/briefs`. `worker-url` is the exception: the panel sends the author's IMS token to the worker, so the URL can set it only when the panel itself runs on `localhost` (for example `localhost:3000/tools/notion.html?worker-url=http://localhost:8787`). Everywhere else it comes only from the config sheet.
+Any setting can also go in the panel URL for testing, for example `tools/notion.html?image-folder=/media/briefs`. `worker-url` is the exception: the panel sends the author's IMS token to the worker, so the URL can set it only when the panel itself runs on `localhost` (for example `localhost:3000/tools/notion.html?worker-url=http://localhost:8787`). Everywhere else it comes only from the config sheet. `docs-url` comes only from the sheet.
 
 ### `notion-sources` sheet (named sources)
 

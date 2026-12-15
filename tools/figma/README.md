@@ -249,11 +249,12 @@ The `figma` sheet lives in the site config at `https://da.live/config#/{org}/{si
 | key | value | default |
 | --- | --- | --- |
 | `worker-url` | Your worker, e.g. `https://figma-handoff.my-team.workers.dev`. Required. | |
+| `docs-url` | Where the panel's help link goes, e.g. your team's setup guide (https only). Without it the link is hidden. | |
 | `blocks` | The blocks the assistant may use, comma-separated. Set this to your site's blocks. | `Hero, Cards, Columns, Accordion, Table` |
 | `image-folder` | Where copied pictures go in Document Authoring. | `/media/figma` |
 | `new-page-folder` | Where **Create page** suggests new pages when the designer gave no path. | `/drafts` |
 
-Any setting can also go in the panel URL for testing, for example `tools/figma.html?image-folder=/media/handoff`. `worker-url` is the exception: the panel sends the author's IMS token to the worker, so the URL can set it only when the panel itself runs on `localhost` (for example `localhost:3000/tools/figma.html?worker-url=http://localhost:8787`). Everywhere else it comes only from the config sheet.
+Any setting can also go in the panel URL for testing, for example `tools/figma.html?image-folder=/media/handoff`. `worker-url` is the exception: the panel sends the author's IMS token to the worker, so the URL can set it only when the panel itself runs on `localhost` (for example `localhost:3000/tools/figma.html?worker-url=http://localhost:8787`). Everywhere else it comes only from the config sheet. `docs-url` comes only from the sheet.
 
 ## How designs are read
 

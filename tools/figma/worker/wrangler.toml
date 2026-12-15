@@ -16,7 +16,8 @@ id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
 
 [vars]
 # Required. Comma-separated orgs ("my-org") or sites ("my-org/my-site") this worker serves.
-ALLOWED_ORGS = "vipult2022"
+# Empty means the worker refuses every request with a setup error until you fill it in.
+ALLOWED_ORGS = ""
 # Optional. Comma-separated origins allowed to call the EW routes. Wildcards (*) are allowed.
 # Default: https://da.live, https://*.da.live, https://*.aem.page, https://*.aem.live,
 # http://localhost:3000

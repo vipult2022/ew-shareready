@@ -2,9 +2,9 @@ import { h, clear } from './lib/dom.js';
 import { compare, titleOf } from './lib/page.js';
 import { publishedComment } from './lib/adf.js';
 import {
-  changeList, statusChip, summarize, loader, notice, plural, ago, STATES, approvedLine,
+  changeList, statusChip, summarize, loader, notice, plural, ago, STATES, approvedLine, setupLink,
 } from './lib/view.js';
-import { startSession, closeDialog, DOCS_URL } from './lib/session.js';
+import { startSession, closeDialog } from './lib/session.js';
 
 const state = {
   session: null,
@@ -154,7 +154,7 @@ function renderRight() {
   }
   if (state.error) {
     root.append(state.setup
-      ? notice('warning', 'ReviewLoop needs its worker', h('p', {}, state.error), h('p', {}, h('a', { href: DOCS_URL, target: '_blank', rel: 'noopener' }, 'How to set up the worker')))
+      ? notice('warning', 'ReviewLoop needs its worker', h('p', {}, state.error), setupLink(state.session))
       : notice('error', 'Could not check the review', h('p', {}, state.error)));
     return;
   }

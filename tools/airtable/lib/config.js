@@ -1,13 +1,14 @@
 /**
  * Site settings from the DA config (da.live/config#/{org}/{site}):
  *
- *   airtable           key | value: worker-url, locale, time-zone, link-text, image-folder,
- *                      max-records, allow-browse
+ *   airtable           key | value: worker-url, docs-url, locale, time-zone, link-text,
+ *                      image-folder, max-records, allow-browse
  *   airtable-sources   title | base | table | view | fields | format | block | labels | header
  *
  * Any setting can also be given in the plugin URL, e.g. airtable.html?image-folder=…
- * except worker-url, which the URL may set only when the panel runs on localhost:
- * the panel sends the author's IMS token to the worker, so a link must not choose it.
+ * except docs-url (sheet only) and worker-url, which the URL may set only when the panel
+ * runs on localhost: the panel sends the author's IMS token to the worker, so a link must
+ * not choose it.
  */
 
 import { BASE_ID } from './airtable.js';
@@ -16,7 +17,7 @@ import { FORMATS } from './format.js';
 export const DA_ADMIN = 'https://admin.da.live';
 export const AEM_API = 'https://api.aem.live';
 export const SETTINGS = [
-  'worker-url', 'locale', 'time-zone', 'link-text', 'image-folder', 'max-records', 'allow-browse',
+  'worker-url', 'docs-url', 'locale', 'time-zone', 'link-text', 'image-folder', 'max-records', 'allow-browse',
 ];
 
 export const DEFAULTS = {
@@ -55,13 +56,14 @@ export function parseSettings(json, search = '', host = '') {
   });
   const params = new URLSearchParams(search);
   SETTINGS.forEach((key) => {
-    if (key === 'worker-url' && !isLocalHost(host)) return;
+    if (key === 'docs-url' || (key === 'worker-url' && !isLocalHost(host))) return;
     if (params.get(key)) out[key] = params.get(key);
   });
   const worker = out['worker-url'];
   if (worker && /^(https:\/\/|http:\/\/localhost(:\d+)?(\/|$))/.test(worker)) {
     out['worker-url'] = worker.replace(/\/+$/, '');
   } else delete out['worker-url'];
+  if (!/^https:\/\//i.test(out['docs-url'] || '')) delete out['docs-url'];
   return out;
 }
 

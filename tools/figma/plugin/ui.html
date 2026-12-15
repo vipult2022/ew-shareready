@@ -1101,11 +1101,11 @@
   if (PREVIEW) {
     const view = params.get('state') || 'selected';
     const demo = {
-      workerUrl: 'https://figma-handoff.vipult2022.workers.dev', key: 'demo', org: 'vipult2022', site: 'ew-shareready', sender: 'Maya Chen',
+      workerUrl: 'https://figma-handoff.example.workers.dev', key: 'demo', org: 'northwind', site: 'website', sender: 'Maya Chen',
     };
     const hour = 3600000;
     const sent = [
-      { id: 'a', name: 'Home loans landing', path: '/loans/home-loans', status: 'built', sent: new Date(Date.now() - 5 * hour).toISOString(), updated: new Date(Date.now() - 1 * hour).toISOString(), url: 'https://main--ew-shareready--vipult2022.aem.page/loans/home-loans', sender: 'Maya Chen' },
+      { id: 'a', name: 'Home loans landing', path: '/loans/home-loans', status: 'built', sent: new Date(Date.now() - 5 * hour).toISOString(), updated: new Date(Date.now() - 1 * hour).toISOString(), url: 'https://main--website--northwind.aem.page/loans/home-loans', sender: 'Maya Chen' },
       { id: 'b', name: 'Savings rates — winter', path: '/offers/winter-rates', status: 'updated', sent: new Date(Date.now() - 0.4 * hour).toISOString(), sender: 'Maya Chen' },
       { id: 'c', name: 'Card benefits refresh', path: '/cards/benefits', status: 'new', sent: new Date(Date.now() - 26 * hour).toISOString(), sender: 'Maya Chen' },
     ];

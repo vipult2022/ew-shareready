@@ -5,8 +5,7 @@ import { renderPreview } from './lib/previews.js';
 import {
   plural, verdict, worst, ring, fitFrames as fitStages,
 } from './lib/ui.js';
-
-const DOCS_URL = 'https://github.com/vipult2022/ew-shareready/tree/main/tools/shareready#readme';
+import { docsUrl } from './lib/sources.js';
 
 const SOURCE_LABEL = {
   metadata: 'Metadata block',
@@ -592,7 +591,9 @@ export default function createPanel(root, state, actions, { demoPages = {} } = {
     const next = state.mode === 'demo'
       ? h('p', {}, 'In Experience Workspace: ', h('b', {}, 'Prepare › Publish & Share'), ' then refreshes Facebook, pings Bing and posts to Slack.')
       : h('p', {}, 'Next: ', h('b', {}, 'Prepare › Publish & Share'), ' refreshes Facebook, pings Bing and posts to Slack.');
-    els.foot.append(next, h('a', { href: DOCS_URL, target: '_blank', rel: 'noopener' }, 'Help'));
+    els.foot.append(next);
+    const docs = docsUrl(state.config);
+    if (docs) els.foot.append(h('a', { href: docs, target: '_blank', rel: 'noopener' }, 'Help'));
   }
 
   const observer = new ResizeObserver(() => fitFrames());

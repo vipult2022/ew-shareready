@@ -55,6 +55,13 @@ test('withQuery: ?worker-url only overrides the sheet on localhost', () => {
   assert.equal(withQuery(config, '?worker-url=http://localhost:8787', 'localhost').workerUrl, 'http://localhost:8787');
 });
 
+test('parseConfig: docs-url is https or empty', () => {
+  const docs = (value) => parseConfig({ reviewloop: { data: [{ key: 'docs-url', value }] } }).docsUrl;
+  assert.equal(docs('https://wiki.example/reviewloop'), 'https://wiki.example/reviewloop');
+  assert.equal(docs('http://wiki.example/insecure'), '');
+  assert.equal(parseConfig({}).docsUrl, '');
+});
+
 test('parseConfig: settings, custom review types and safe defaults', () => {
   const config = parseConfig({
     ':names': ['reviewloop', 'reviewloop-types'],

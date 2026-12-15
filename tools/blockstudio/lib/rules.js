@@ -77,6 +77,13 @@ export function namingEditors(rules) {
     .flatMap((row) => list(row.values || row.label)).map((entry) => entry.toLowerCase());
 }
 
+/** The Help link from the `docs-url` row (block `*`), or '' when unset or not https. */
+export function docsUrl(rules) {
+  const row = (rules || []).find((r) => r.field === 'docs-url' && r.block === 'all');
+  const url = String(row?.values || row?.label || '').trim();
+  return /^https:\/\//i.test(url) ? url : '';
+}
+
 /** Whether `email` is on the `editors` list; anyone is when the list is empty. */
 export function canEditNames(editors, email) {
   if (!editors?.length) return true;
@@ -120,7 +127,7 @@ export function blockRules(rules, name, schema = {}) {
       if (row.label) result.noun = row.label;
     } else if (row.field === 'variants') result.variants = list(row.values).map(toClass);
     else if (row.field === 'icons') result.icons = list(row.values).map(toClass);
-    else if (!['editors', 'options'].includes(row.field)) {
+    else if (!['editors', 'options', 'docs-url'].includes(row.field)) {
       const set = Object.fromEntries(Object.entries(row).filter(([k, v]) => v && k !== 'values'));
       fields.set(row.field, { ...(fields.get(row.field) || {}), ...set });
     }

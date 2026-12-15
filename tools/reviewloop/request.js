@@ -3,9 +3,9 @@ import { compare, titleOf } from './lib/page.js';
 import { dueDate } from './lib/config.js';
 import { createPayload, resubmitPayload } from './lib/requests.js';
 import {
-  changeList, statusChip, summarize, loader, notice, plural, ago,
+  changeList, statusChip, summarize, loader, notice, plural, ago, setupLink,
 } from './lib/view.js';
-import { startSession, closeDialog, DOCS_URL } from './lib/session.js';
+import { startSession, closeDialog } from './lib/session.js';
 
 const state = {
   session: null,
@@ -220,7 +220,7 @@ function setupView(error) {
     'warning',
     'ReviewLoop needs its worker',
     h('p', {}, error),
-    h('p', {}, h('a', { href: DOCS_URL, target: '_blank', rel: 'noopener' }, 'How to set up the worker')),
+    setupLink(state.session),
   );
 }
 

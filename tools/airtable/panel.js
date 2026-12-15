@@ -2,7 +2,6 @@ import { h, clear, fill } from './lib/dom.js';
 import { FORMATS, parseAttachments } from './lib/format.js';
 import { tableFields, searchRecords } from './lib/fields.js';
 
-const DOCS_URL = 'https://github.com/vipult2022/ew-shareready/tree/main/tools/airtable#readme';
 const TOKENS_URL = 'https://airtable.com/create/tokens';
 const LOGO = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 10h18M10 10v10" stroke="currentColor" stroke-width="2"/></svg>';
 const TYPE_LABEL = {
@@ -102,7 +101,7 @@ export default function createPanel(root, state, actions) {
         h('button', { class: 'ax-btn ax-primary', type: 'submit', disabled: !!state.busy }, state.busy ? 'Checking…' : 'Connect'),
       ),
       state.connectError && h('p', { class: 'ax-error', role: 'alert' }, state.connectError),
-      h('p', { class: 'ax-muted' }, 'Admins can connect the whole site with a team token instead, so authors never need one. ', h('a', { href: DOCS_URL, target: '_blank', rel: 'noopener' }, 'How to set it up')),
+      h('p', { class: 'ax-muted' }, 'Admins can connect the whole site with a team token instead, so authors never need one. ', state.settings['docs-url'] && h('a', { href: state.settings['docs-url'], target: '_blank', rel: 'noopener' }, 'How to set it up')),
       state.mode !== 'demo' && h('button', { class: 'ax-btn', type: 'button', onclick: actions.tryDemo }, 'Try it with sample data'),
     );
   }

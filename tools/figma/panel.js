@@ -1,6 +1,5 @@
 import { h, fill } from './lib/dom.js';
 
-const DOCS_URL = 'https://github.com/vipult2022/ew-shareready/tree/main/tools/figma#readme';
 const MAX_MISSING = 8;
 
 /* Fixed icon markup only; nothing from a design is ever put in through innerHTML. */
@@ -116,8 +115,8 @@ export default function createPanel(root, state, actions) {
         h('li', {}, 'Designers import the plugin in Figma and paste the worker address and team key.'),
         h('li', {}, 'Optional: give the worker a Figma token so authors can also paste a link to a frame.'),
       ),
-      h('a', {
-        class: 'fg-link', href: DOCS_URL, target: '_blank', rel: 'noopener',
+      state.settings['docs-url'] && h('a', {
+        class: 'fg-link', href: state.settings['docs-url'], target: '_blank', rel: 'noopener',
       }, 'Step-by-step setup guide ', icon('out')),
       h('button', { class: 'fg-btn fg-primary', type: 'button', onclick: actions.tryDemo }, 'Try it with a sample design'),
     );
@@ -167,8 +166,8 @@ export default function createPanel(root, state, actions) {
         h('p', {}, state.figmaApi
           ? 'Paste a link to a frame above, or ask a designer to send it from Figma with “Send to Experience Workspace”. Designs show up here for everyone on the site.'
           : 'When a designer sends a frame from Figma with “Send to Experience Workspace”, it shows up here for everyone on the site.'),
-        h('a', {
-          class: 'fg-link', href: DOCS_URL, target: '_blank', rel: 'noopener',
+        state.settings['docs-url'] && h('a', {
+          class: 'fg-link', href: state.settings['docs-url'], target: '_blank', rel: 'noopener',
         }, 'How designers send frames ', icon('out')),
       )];
     }

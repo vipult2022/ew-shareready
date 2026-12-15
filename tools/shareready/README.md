@@ -225,12 +225,13 @@ Every setting is optional. Add a sheet named **`shareready`** to your site confi
 | `host` | `main--{site}--{org}.aem.live` | Public host for share links and checks, e.g. `www.example.com` once you have a production domain |
 | `query-index` | `/query-index.json` | Path to the index used by the duplicate check |
 | `worker-url` | none | Your worker URL, e.g. `https://shareready.example.workers.dev`. Turns on the Facebook, IndexNow and Slack steps. |
+| `docs-url` | none | Where the panel's Help and "Set up the worker" links go, e.g. your team's guide (https only). Without it the links are hidden. |
 | `slack-channel` | The worker's `SLACK_CHANNEL` | Channel name shown in the dialog |
 | `utm-source` | The platform (`linkedin`, `facebook`, `x`, `whatsapp`, `slack`) | Overrides `utm_source` for the Slack card |
 | `utm-medium` | `social` | `utm_medium` on every share link |
 | `utm-campaign` | The page's last path segment, e.g. `spring-savings` | `utm_campaign` on every share link |
 
-The demo site uses:
+For example:
 
 | key | value |
 | --- | --- |
@@ -238,7 +239,7 @@ The demo site uses:
 | x-handle | @northwindbank |
 | slack-channel | #campaigns |
 | utm-medium | social |
-| worker-url | https://shareready.vipult2022.workers.dev |
+| worker-url | https://shareready.example.workers.dev |
 
 ## Set up the worker
 
@@ -433,7 +434,7 @@ npx -y @adobe/aem-cli up
 
 - **Locally:** open http://localhost:3000/tools/shareready.html?demo and http://localhost:3000/tools/shareready/publish.html?demo.
 - **Inside EW:** add `?ref=local` to the EW URL to load the extension from `localhost:3000`.
-- **Run the worker locally:** `cd worker && npx wrangler dev`. Then open the dialog from `localhost:3000` (`aem up`) and add `?worker-url=http://localhost:8787`. Every `shareready` key can be overridden in the URL when testing, but `worker-url` only on `localhost`: the dialog sends the author's IMS token to the worker, so a link must not choose it.
+- **Run the worker locally:** `cd worker && npx wrangler dev`. Then open the dialog from `localhost:3000` (`aem up`) and add `?worker-url=http://localhost:8787`. Every `shareready` key except `docs-url` can be overridden in the URL when testing, but `worker-url` only on `localhost`: the dialog sends the author's IMS token to the worker, so a link must not choose it.
 
 This repository is also the demo site. It's based on the [AEM boilerplate](https://github.com/adobe/aem-boilerplate) and its content comes from `https://content.da.live/vipult2022/ew-shareready/`. Files in `.hlxignore` (the worker, tests and docs) aren't served.
 

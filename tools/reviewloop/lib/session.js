@@ -16,9 +16,6 @@ import {
 const SDK_TIMEOUT = 4000;
 const DEMO = new URL('../demo/', import.meta.url);
 
-export const REPO_URL = 'https://github.com/vipult2022/ew-shareready';
-export const DOCS_URL = `${REPO_URL}/tree/main/tools/reviewloop#readme`;
-
 const DEMO_CONFIG = {
   reviewloop: { data: [{ key: 'worker-url', value: 'demo' }] },
   'reviewloop-types': {

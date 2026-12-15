@@ -10,7 +10,7 @@ import {
   parseRules, blockRules, parseValues, blocksLibraryUrls, makeFetcher,
   loadSiteSettings, fieldRule, sheetRows, libraryVariants, parseOptionDefs, parseItemFields,
   libraryBlock, exampleFieldsFor, withLibraryFields, parseMultiBlocks, exampleRulesFor,
-  namingEditors, canEditNames, imsEmail, IMS_PROFILE,
+  namingEditors, canEditNames, imsEmail, IMS_PROFILE, docsUrl,
 } from '../lib/rules.js';
 import { fieldPrompt, altPrompt, briefPrompt } from '../lib/ai.js';
 
@@ -301,6 +301,17 @@ test('config: the editor sheet marks repeating blocks as multi', () => {
   assert.deepEqual([...multi], ['accordion', 'cards']);
   assert.equal(blockRules([], 'Accordion', { multiBlocks: multi }).multi, true);
   assert.equal(blockRules([], 'hero', { multiBlocks: multi }).multi, false);
+});
+
+test('config: the docs-url row sets the Help link, https only', () => {
+  const rules = parseRules([
+    { block: '*', field: 'docs-url', values: 'https://wiki.northwind.example/block-studio' },
+    { block: 'cards', field: 'title', max: '60' },
+  ]);
+  assert.equal(docsUrl(rules), 'https://wiki.northwind.example/block-studio');
+  assert.equal(blockRules(rules, 'cards').fields.has('docs-url'), false, 'not a field');
+  assert.equal(docsUrl(parseRules([{ block: '*', field: 'docs-url', values: 'http://wiki.example/insecure' }])), '');
+  assert.equal(docsUrl([]), '');
 });
 
 test('config: the editors row limits who can change field names', async () => {

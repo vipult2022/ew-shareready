@@ -18,7 +18,7 @@ import {
 import {
   DA_ADMIN, makeFetcher, loadSiteSettings, blockRules, libraryBlock, exampleFieldsFor,
   exampleRulesFor, withLibraryFields, parseRules, parseOptionDefs,
-  parseItemFields, parseMultiBlocks, namingEditors, canEditNames, imsEmail,
+  parseItemFields, parseMultiBlocks, namingEditors, canEditNames, imsEmail, docsUrl,
 } from './lib/rules.js';
 import { checkBlock } from './lib/check.js';
 import { fieldPrompt, altPrompt, briefPrompt } from './lib/ai.js';
@@ -71,6 +71,7 @@ const state = {
   libraryVariants: [],
   icons: [],
   rulesFound: false,
+  docsUrl: '',
   names: null,
   naming: null,
   namingOpen: false,
@@ -1246,6 +1247,7 @@ async function startLive(sdk) {
     org: context.org, site: context.repo, ref: context.ref,
   }), SETTINGS_TIMEOUT, settings);
   state.rulesFound = settings.rules.length > 0;
+  state.docsUrl = docsUrl(settings.rules);
   libraryStore = daStore(fetcher);
   checkLibraryWritable();
   setupAi(actions, capabilities);

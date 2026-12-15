@@ -14,7 +14,8 @@ compatibility_date = "2025-10-01"
 
 [vars]
 # Required. Comma-separated orgs ("my-org") or sites ("my-org/my-site") this worker serves.
-ALLOWED_ORGS = "vipult2022"
+# Empty means the worker refuses every request with a setup error until you fill it in.
+ALLOWED_ORGS = ""
 # Optional. The URL property that gets the link of a page created from a Notion page.
 # LINK_PROPERTY = "EW page"
 # Optional. "no" stops the worker from writing anything to Notion.

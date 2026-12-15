@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  parseConfig, configFromQuery, bulkFor, toAdminUrl, siteOrigins, loadConfig, fetchSource,
+  parseConfig, configFromQuery, docsUrl, bulkFor, toAdminUrl, siteOrigins, loadConfig, fetchSource,
   findSiteIndex,
 } from '../../tools/shareready/lib/sources.js';
 import { platformIssues } from '../../tools/shareready/lib/checks.js';
@@ -36,6 +36,13 @@ test('takes known config keys from the plugin URL only', () => {
   assert.deepEqual(configFromQuery(attack, 'main--site--org.aem.page'), { brand: 'Demo' });
   assert.deepEqual(configFromQuery(attack), { brand: 'Demo' });
   assert.equal(configFromQuery(attack, 'localhost')['worker-url'], 'https://evil.example');
+  assert.equal(configFromQuery('?docs-url=https://evil.example', 'localhost')['docs-url'], undefined);
+});
+
+test('docsUrl: the help link is https or hidden', () => {
+  assert.equal(docsUrl({ 'docs-url': 'https://wiki.example/shareready' }), 'https://wiki.example/shareready');
+  assert.equal(docsUrl({ 'docs-url': 'http://wiki.example/insecure' }), '');
+  assert.equal(docsUrl({}), '');
 });
 
 test('bulk metadata matches globs and later rows win', () => {

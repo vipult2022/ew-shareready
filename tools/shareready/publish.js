@@ -5,8 +5,8 @@ import { parseHtml, extractPage, pagePathname } from './lib/extract.js';
 import { runChecks, platformIssues } from './lib/checks.js';
 import { renderPreview } from './lib/previews.js';
 import {
-  createFetcher, fetchSource, loadConfig, configFromQuery, loadBulk, bulkFor, findSiteIndex,
-  loadImageInfo, siteOrigins, isEditorOrigin,
+  createFetcher, fetchSource, loadConfig, configFromQuery, docsUrl, loadBulk, bulkFor,
+  findSiteIndex, loadImageInfo, siteOrigins, isEditorOrigin,
 } from './lib/sources.js';
 import {
   docPath, webPath, getStatus, describeStatus, publishPage, withUtm, utmFor, campaignFor,
@@ -21,8 +21,6 @@ import {
 
 const params = new URLSearchParams(window.location.search);
 const SDK_TIMEOUT = 4000;
-const REPO_URL = 'https://github.com/vipult2022/ew-shareready';
-const WORKER_DOCS = `${REPO_URL}#set-up-the-worker`;
 const PUBLISH_SETTLE = 1500;
 
 const PREVIEWS = [
@@ -401,7 +399,7 @@ function workerNotice() {
     'div',
     { class: 'sr-pub-notice' },
     h('p', {}, text),
-    h('a', { href: WORKER_DOCS, target: '_blank', rel: 'noopener' }, 'Set up the worker (about 10 minutes)'),
+    docsUrl(state.config) && h('a', { href: docsUrl(state.config), target: '_blank', rel: 'noopener' }, 'Set up the worker (about 10 minutes)'),
   );
 }
 

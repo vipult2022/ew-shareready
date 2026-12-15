@@ -168,6 +168,7 @@ Both sheets are optional and live in the site config at `https://da.live/config#
 | key | value | default |
 | --- | --- | --- |
 | `worker-url` | Your worker, e.g. `https://airtable.my-team.workers.dev`. Leave it out to use personal tokens. | |
+| `docs-url` | Where the panel's help link goes, e.g. your team's setup guide (https only). Without it the link is hidden. | |
 | `locale` | How Airtable formats numbers and dates, e.g. `en-gb`, `de-de`. | `en-us` |
 | `time-zone` | For dates with times, e.g. `Europe/London`. | the author's time zone |
 | `link-text` | The text of URL links in cards. | `Learn more` |
@@ -175,7 +176,7 @@ Both sheets are optional and live in the site config at `https://da.live/config#
 | `max-records` | The most records read at once (up to 300). Use an Airtable view to narrow bigger tables. | `300` |
 | `allow-browse` | `no` limits authors to the named sources below. | `yes` |
 
-Any setting can also go in the panel URL for testing, for example `tools/airtable.html?locale=en-gb`. `worker-url` is the exception: the panel sends the author's IMS token to the worker, so the URL can set it only when the panel itself runs on `localhost` (for example `localhost:3000/tools/airtable.html?worker-url=http://localhost:8787`). Everywhere else it comes only from the config sheet.
+Any setting can also go in the panel URL for testing, for example `tools/airtable.html?locale=en-gb`. `worker-url` is the exception: the panel sends the author's IMS token to the worker, so the URL can set it only when the panel itself runs on `localhost` (for example `localhost:3000/tools/airtable.html?worker-url=http://localhost:8787`). Everywhere else it comes only from the config sheet. `docs-url` comes only from the sheet.
 
 ### `airtable-sources` sheet (named sources)
 

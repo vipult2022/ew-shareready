@@ -120,6 +120,13 @@ test('settings: sheet, URL overrides and safe worker URLs only', () => {
   assert.equal(parseSettings(site, attack, '127.0.0.1')['worker-url'], 'https://evil.example');
 });
 
+test('settings: docs-url comes from the sheet only and must be https', () => {
+  const docs = (value) => ({ airtable: { data: [{ key: 'docs-url', value }] } });
+  assert.equal(parseSettings(docs('https://wiki.example/airtable'))['docs-url'], 'https://wiki.example/airtable');
+  assert.equal(parseSettings(docs('http://wiki.example/insecure'))['docs-url'], undefined);
+  assert.equal(parseSettings(null, '?docs-url=https://evil.example', 'localhost')['docs-url'], undefined);
+});
+
 test('sources: valid rows only, with fields and options', () => {
   const json = {
     'airtable-sources': {
