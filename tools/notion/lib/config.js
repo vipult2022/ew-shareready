@@ -5,7 +5,9 @@
  *                    description-property, keywords-property, allow-browse
  *   notion-sources   title | database | status
  *
- * Any setting can also be given in the plugin URL, e.g. notion.html?worker-url=https://…
+ * Any setting can also be given in the plugin URL, e.g. notion.html?image-folder=…
+ * except worker-url, which the URL may set only when the panel runs on localhost:
+ * the panel sends the author's IMS token to the worker, so a link must not choose it.
  */
 
 import { cleanPath } from './convert.js';
@@ -47,7 +49,9 @@ export function databaseId(value) {
   return all ? all[all.length - 1].replace(/-/g, '').toLowerCase() : '';
 }
 
-export function parseSettings(json, search = '') {
+export const isLocalHost = (host) => /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(String(host || ''));
+
+export function parseSettings(json, search = '', host = '') {
   const out = { ...DEFAULTS };
   sheet(json, 'notion').forEach((row) => {
     const key = pick(row, 'key').toLowerCase();
@@ -56,6 +60,7 @@ export function parseSettings(json, search = '') {
   });
   const params = new URLSearchParams(search);
   SETTINGS.forEach((key) => {
+    if (key === 'worker-url' && !isLocalHost(host)) return;
     if (params.get(key)) out[key] = params.get(key);
   });
   const worker = out['worker-url'];

@@ -235,8 +235,14 @@ test('parseSettings reads the figma sheet and URL overrides', () => {
   assert.deepEqual(out.blocks, ['Hero', 'Cards', 'Columns']);
   assert.equal(out['image-folder'], '/media/figma');
   assert.equal(out.unknown, undefined);
-  assert.equal(parseSettings(json, '?worker-url=http://evil.com')['worker-url'], undefined);
-  assert.equal(parseSettings(null, '?worker-url=http://localhost:8787')['worker-url'], 'http://localhost:8787');
+  assert.equal(parseSettings(null, '?worker-url=http://evil.com', 'localhost')['worker-url'], undefined);
+  assert.equal(parseSettings(null, '?worker-url=http://localhost:8787', 'localhost')['worker-url'], 'http://localhost:8787');
+  // Outside localhost a link must not choose where the IMS token goes.
+  const site = { figma: { data: [{ key: 'worker-url', value: 'https://good.example' }] } };
+  const attack = '?worker-url=https://evil.example';
+  assert.equal(parseSettings(site, attack, 'main--site--org.aem.page')['worker-url'], 'https://good.example');
+  assert.equal(parseSettings(null, attack)['worker-url'], undefined);
+  assert.equal(parseSettings(site, attack, '127.0.0.1')['worker-url'], 'https://evil.example');
 });
 
 /* lib/images.js */

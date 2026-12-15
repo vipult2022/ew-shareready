@@ -253,7 +253,7 @@ The `figma` sheet lives in the site config at `https://da.live/config#/{org}/{si
 | `image-folder` | Where copied pictures go in Document Authoring. | `/media/figma` |
 | `new-page-folder` | Where **Create page** suggests new pages when the designer gave no path. | `/drafts` |
 
-Any setting can also go in the panel URL for testing, for example `tools/figma.html?worker-url=http://localhost:8787`.
+Any setting can also go in the panel URL for testing, for example `tools/figma.html?image-folder=/media/handoff`. `worker-url` is the exception: the panel sends the author's IMS token to the worker, so the URL can set it only when the panel itself runs on `localhost` (for example `localhost:3000/tools/figma.html?worker-url=http://localhost:8787`). Everywhere else it comes only from the config sheet.
 
 ## How designs are read
 
@@ -390,7 +390,7 @@ npx -y @adobe/aem-cli up         # serves the repo on localhost:3000
 
 - **Locally:** open http://localhost:3000/tools/figma.html?demo=1, or `&design=sample-home-loans` to open the sample.
 - **Inside EW:** add `?ref=local` to the EW URL to load the extension from `localhost:3000`.
-- **Run the worker locally:** `cd tools/figma/worker && npx wrangler dev` (put `HANDOFF_KEY`, and optionally `FIGMA_TOKEN`, in `.dev.vars`), then add `?worker-url=http://localhost:8787` to the panel URL and use the same URL in the plugin settings.
+- **Run the worker locally:** `cd tools/figma/worker && npx wrangler dev` (put `HANDOFF_KEY`, and optionally `FIGMA_TOKEN`, in `.dev.vars`), then open the panel from `localhost:3000` (`aem up`) and add `?worker-url=http://localhost:8787` and use the same URL in the plugin settings.
 - **Plugin window in a browser:** `plugin/` isn't served by `aem up`, so run `python3 -m http.server 8931` in the repo and open http://localhost:8931/tools/figma/plugin/ui.html to see it without Figma, with `?state=empty`, `selected`, `sent`, `settings` or `success`, and `&theme=dark`.
 - `node tools/figma/demo/make-sample.mjs` rebuilds `demo/handoff.json` from the sample design, and the copy embedded in `plugin/ui.html` that **Draw a sample design** uses offline.
 

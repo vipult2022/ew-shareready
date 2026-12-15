@@ -22,7 +22,7 @@ const state = {
   sdk: null,
   context: null,
   ims: '',
-  settings: parseSettings(null, window.location.search),
+  settings: parseSettings(null, window.location.search, window.location.hostname),
   conn: null,
   view: 'loading',
   list: [],
@@ -462,7 +462,7 @@ async function startLive(sdk) {
     }
   }
   const json = await loadSiteConfig(sdk.token, state.context);
-  state.settings = parseSettings(json, window.location.search);
+  state.settings = parseSettings(json, window.location.search, window.location.hostname);
   const worker = state.settings['worker-url'];
   if (!worker) {
     state.view = 'setup';

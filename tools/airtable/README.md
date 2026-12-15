@@ -175,7 +175,7 @@ Both sheets are optional and live in the site config at `https://da.live/config#
 | `max-records` | The most records read at once (up to 300). Use an Airtable view to narrow bigger tables. | `300` |
 | `allow-browse` | `no` limits authors to the named sources below. | `yes` |
 
-Any setting can also go in the panel URL for testing, for example `tools/airtable.html?locale=en-gb`.
+Any setting can also go in the panel URL for testing, for example `tools/airtable.html?locale=en-gb`. `worker-url` is the exception: the panel sends the author's IMS token to the worker, so the URL can set it only when the panel itself runs on `localhost` (for example `localhost:3000/tools/airtable.html?worker-url=http://localhost:8787`). Everywhere else it comes only from the config sheet.
 
 ### `airtable-sources` sheet (named sources)
 
@@ -300,7 +300,7 @@ npx -y @adobe/aem-cli up           # serves the repo on localhost:3000
 
 - **Locally:** open http://localhost:3000/tools/airtable.html?demo=1.
 - **Inside EW:** add `?ref=local` to the EW URL to load the extension from `localhost:3000`.
-- **Run the worker locally:** `cd tools/airtable/worker && npx wrangler dev` (put `AIRTABLE_TOKEN` in `.dev.vars`), then add `?worker-url=http://localhost:8787` to the panel URL.
+- **Run the worker locally:** `cd tools/airtable/worker && npx wrangler dev` (put `AIRTABLE_TOKEN` in `.dev.vars`), then open the panel from `localhost:3000` (`aem up`) and add `?worker-url=http://localhost:8787`.
 
 ## Marketplace listing
 

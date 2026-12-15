@@ -161,7 +161,7 @@ Both sheets live in the site config at `https://da.live/config#/{org}/{site}/`. 
 | `image-folder` | Where copied images go in Document Authoring. | `/media/notion` |
 | `allow-browse` | `no` limits authors to the named sources below. | `yes` |
 
-Any setting can also go in the panel URL for testing, for example `tools/notion.html?worker-url=http://localhost:8787`.
+Any setting can also go in the panel URL for testing, for example `tools/notion.html?image-folder=/media/briefs`. `worker-url` is the exception: the panel sends the author's IMS token to the worker, so the URL can set it only when the panel itself runs on `localhost` (for example `localhost:3000/tools/notion.html?worker-url=http://localhost:8787`). Everywhere else it comes only from the config sheet.
 
 ### `notion-sources` sheet (named sources)
 
@@ -296,7 +296,7 @@ npx -y @adobe/aem-cli up         # serves the repo on localhost:3000
 
 - **Locally:** open http://localhost:3000/tools/notion.html?demo=1.
 - **Inside EW:** add `?ref=local` to the EW URL to load the extension from `localhost:3000`.
-- **Run the worker locally:** `cd tools/notion/worker && npx wrangler dev` (put `NOTION_TOKEN` in `.dev.vars`), then add `?worker-url=http://localhost:8787` to the panel URL.
+- **Run the worker locally:** `cd tools/notion/worker && npx wrangler dev` (put `NOTION_TOKEN` in `.dev.vars`), then open the panel from `localhost:3000` (`aem up`) and add `?worker-url=http://localhost:8787`.
 
 ## Marketplace listing
 

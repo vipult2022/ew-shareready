@@ -77,8 +77,14 @@ export function parseConfig(json) {
   };
 }
 
-/** Lets ?worker-url=… override the sheet while testing. */
-export function withQuery(config, search) {
+export const isLocalHost = (host) => /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(String(host || ''));
+
+/**
+ * Lets ?worker-url=… override the sheet while testing on localhost only: the screens send
+ * the author's IMS token to the worker, so a link must not choose it.
+ */
+export function withQuery(config, search, host = '') {
+  if (!isLocalHost(host)) return config;
   const params = new URLSearchParams(search);
   const url = params.get('worker-url');
   return url ? { ...config, workerUrl: url } : config;

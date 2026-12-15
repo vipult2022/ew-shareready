@@ -264,7 +264,7 @@ Two sheets in the site config (`https://da.live/config#/{org}/{site}/`). Jira it
 - `checklist` items are separated by `;` or new lines.
 - Without this sheet, ReviewLoop offers Legal, Brand and Copy with no assignee.
 
-When testing, add `?worker-url=…` to a dialog or panel URL to override the sheet.
+When testing on `localhost`, add `?worker-url=…` to a dialog or panel URL to override the sheet. Elsewhere the URL is ignored: the screens send the author's IMS token to the worker, so a link must not choose it.
 
 ## Security
 
@@ -398,7 +398,7 @@ npx -y @adobe/aem-cli up             # serves the repo on localhost:3000
 
 - **Locally:** open http://localhost:3000/tools/reviewloop/panel.html?demo=1, `request.html?demo=1` and `publish.html?demo=1`.
 - **Inside EW:** add `?ref=local` to the EW URL to load the extension from `localhost:3000`.
-- **Run the worker locally:** `cd tools/reviewloop/worker && npx wrangler dev` (put the secrets in `.dev.vars`), then add `?worker-url=http://localhost:8787` to a screen's URL.
+- **Run the worker locally:** `cd tools/reviewloop/worker && npx wrangler dev` (put the secrets in `.dev.vars`), then open the screen from `localhost:3000` (`aem up`) and add `?worker-url=http://localhost:8787`.
 
 ## Marketplace listing
 

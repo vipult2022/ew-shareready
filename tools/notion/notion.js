@@ -21,7 +21,7 @@ const state = {
   sdk: null,
   context: null,
   ims: '',
-  settings: parseSettings(null, window.location.search),
+  settings: parseSettings(null, window.location.search, window.location.hostname),
   sources: [],
   databases: [],
   conn: null,
@@ -173,7 +173,7 @@ async function startLive(sdk) {
     }
   }
   const json = await loadSiteConfig(sdk.token, state.context);
-  state.settings = parseSettings(json, window.location.search);
+  state.settings = parseSettings(json, window.location.search, window.location.hostname);
   state.sources = parseSources(json)
     .map((s) => ({ title: s.title, id: s.database, status: s.status }));
   const worker = state.settings['worker-url'];

@@ -112,7 +112,7 @@ function startLive(sdk) {
   };
   session.publish = () => publishPage(auth, () => token, page);
   return loadConfig(auth, page).then((config) => {
-    session.config = withQuery(config, window.location.search);
+    session.config = withQuery(config, window.location.search, window.location.hostname);
     session.api = createApi({ workerUrl: session.config.workerUrl, getToken: () => token });
     return session;
   });

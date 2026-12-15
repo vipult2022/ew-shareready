@@ -110,8 +110,14 @@ test('settings: sheet, URL overrides and safe worker URLs only', () => {
   assert.equal(s['link-text'], 'Details');
   assert.equal(s['worker-url'], 'https://w.test');
   assert.equal(s.locale, 'en-gb');
-  assert.equal(parseSettings(null, '?worker-url=http://evil.test')['worker-url'], undefined);
-  assert.equal(parseSettings(null, '?worker-url=http://localhost:8787')['worker-url'], 'http://localhost:8787');
+  assert.equal(parseSettings(null, '?worker-url=http://evil.test', 'localhost')['worker-url'], undefined);
+  assert.equal(parseSettings(null, '?worker-url=http://localhost:8787', 'localhost')['worker-url'], 'http://localhost:8787');
+  // Outside localhost a link must not choose where the IMS token goes.
+  const site = { airtable: { data: [{ key: 'worker-url', value: 'https://good.example' }] } };
+  const attack = '?worker-url=https://evil.example';
+  assert.equal(parseSettings(site, attack, 'main--site--org.aem.page')['worker-url'], 'https://good.example');
+  assert.equal(parseSettings(null, attack)['worker-url'], undefined);
+  assert.equal(parseSettings(site, attack, '127.0.0.1')['worker-url'], 'https://evil.example');
 });
 
 test('sources: valid rows only, with fields and options', () => {
