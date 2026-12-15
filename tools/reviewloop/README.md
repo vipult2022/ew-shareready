@@ -397,7 +397,7 @@ When a review is created or resubmitted, ReviewLoop stores a **snapshot** of the
 
 ```sh
 npm install
-node --test tools/reviewloop/test/   # diff, ADF, client and worker tests
+node --test tools/reviewloop/test/*.test.js   # diff, ADF, client and worker tests
 npx eslint tools/reviewloop          # ESLint (airbnb)
 npx -y @adobe/aem-cli up             # serves the repo on localhost:3000
 ```

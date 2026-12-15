@@ -386,7 +386,7 @@ Every `POST` needs `Authorization: Bearer {key or token}`.
 
 ```sh
 npm install
-node --test tools/figma/test/    # layout, converter, check, worker and plugin tests
+node --test tools/figma/test/*.test.js    # layout, converter, check, worker and plugin tests
 npx eslint tools/figma           # ESLint (airbnb)
 npx -y @adobe/aem-cli up         # serves the repo on localhost:3000
 ```

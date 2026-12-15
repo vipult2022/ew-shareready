@@ -292,7 +292,7 @@ Every `POST` needs `Authorization: Bearer {IMS token}`.
 
 ```sh
 npm install
-node --test tools/notion/test/   # converter, config, connection and worker tests
+node --test tools/notion/test/*.test.js   # converter, config, connection and worker tests
 npx eslint tools/notion          # ESLint (airbnb)
 npx -y @adobe/aem-cli up         # serves the repo on localhost:3000
 ```

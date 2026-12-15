@@ -295,7 +295,7 @@ Every `POST` needs `Authorization: Bearer {IMS token}`.
 
 ```sh
 npm install
-node --test tools/airtable/test/   # format, config, connection and worker tests
+node --test tools/airtable/test/*.test.js   # format, config, connection and worker tests
 npx eslint tools/airtable blocks   # ESLint (airbnb)
 npx -y @adobe/aem-cli up           # serves the repo on localhost:3000
 ```

@@ -422,7 +422,7 @@ flowchart LR
 
 ```sh
 npm install
-node --test tools/blockstudio/test/   # model, write-back, checks, sanitize and rules tests
+node --test tools/blockstudio/test/*.test.js   # model, write-back, checks, sanitize and rules tests
 npx eslint tools/blockstudio          # ESLint (airbnb)
 npx -y @adobe/aem-cli up              # serves the repo on localhost:3000
 ```
