@@ -17,6 +17,13 @@
   min-width: 0;
 }
 
+/* Stacked: the steps would be pushed down when the preview arrives, so they wait for it. */
+@media (width < 760px) {
+  .sr-publish .sr-pub-loading .sr-pub-panel {
+    display: none;
+  }
+}
+
 /* Preview column */
 
 .sr-publish .sr-pub-preview {

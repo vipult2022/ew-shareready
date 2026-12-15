@@ -8,6 +8,8 @@
   <meta name="description" content="Preview and fix how a page looks on Google, LinkedIn, Facebook, X, WhatsApp, Slack and Teams before you share it.">
   <link rel="stylesheet" href="/tools/shareready/shareready.css">
   <script type="module" src="/tools/shareready/shareready.js"></script>
+  <!-- Loaded on its own so EW's one-time handshake is caught before load, without delaying the panel. -->
+  <script type="module" async src="https://da.live/nx/utils/sdk.js"></script>
 </head>
 <body>
   <main class="sr-app"></main>

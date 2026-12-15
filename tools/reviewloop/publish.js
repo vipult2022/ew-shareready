@@ -148,6 +148,7 @@ function resultView() {
 
 function renderRight() {
   const root = clear(els.right);
+  els.grid.classList.toggle('rl-loading', state.loading);
   if (state.loading) {
     root.append(loader());
     return;
@@ -206,11 +207,12 @@ function renderRight() {
 
 function render() {
   const { page } = state.session;
+  const subtitle = state.compared ? `${pageTitle()} · ${page.webPath}` : page.webPath;
   clear(els.head).append(h(
     'div',
     {},
     h('h1', {}, 'Publish (reviewed)'),
-    h('p', { class: 'rl-muted' }, state.compared ? `${pageTitle()} · ${page.webPath}` : page.webPath),
+    h('p', { class: 'rl-muted', title: subtitle }, subtitle),
   ));
   renderLeft();
   renderRight();
@@ -297,7 +299,8 @@ async function init() {
   els.head = h('header', { class: 'rl-head' });
   els.left = h('section', { class: 'rl-pane rl-pane-changes', 'aria-label': 'What goes live' });
   els.right = h('section', { class: 'rl-pane rl-pane-form', 'aria-label': 'Publish' });
-  root.append(els.head, h('div', { class: 'rl-grid' }, els.left, els.right));
+  els.grid = h('div', { class: 'rl-grid rl-loading' }, els.left, els.right);
+  root.append(els.head, els.grid);
   els.left.append(loader());
   state.session = await startSession();
   if (state.session.mode === 'demo') root.prepend(demoBar());

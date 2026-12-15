@@ -146,9 +146,22 @@ export default function createPanel(root, state, actions, { demoPages = {} } = {
 
   /* Summary */
 
+  /** Same size as the summary that replaces it, so the page doesn't jump when results arrive. */
+  function summaryPlaceholder() {
+    const disabled = { type: 'button', class: 'sr-btn', disabled: true };
+    els.summary.append(
+      h('div', { class: 'sr-ring sr-ring-loading', 'aria-hidden': 'true' }, h('span')),
+      h('div', { class: 'sr-verdict' }, h('h2', {}, 'Checking your page…'), h('p', {}, 'Title, description and image')),
+      h('div', { class: 'sr-actions' }, h('button', disabled, 'Fix fields'), h('button', disabled, '✨ Fix with AI')),
+    );
+  }
+
   function renderSummary() {
     clear(els.summary);
-    if (!state.result) return;
+    if (!state.result) {
+      if (!state.error) summaryPlaceholder();
+      return;
+    }
     const after = state.review?.out?.result;
     const current = after || state.result;
     const v = verdict(current);
@@ -388,8 +401,8 @@ export default function createPanel(root, state, actions, { demoPages = {} } = {
   function renderTabs() {
     clear(els.tabs);
     const { result } = shown();
-    if (!result) return;
-    const issues = result.counts.error + result.counts.warning;
+    if (!result && state.error) return;
+    const issues = result ? result.counts.error + result.counts.warning : 0;
     [['previews', 'Previews'], ['checks', 'Checks'], ['metadata', 'Metadata']].forEach(([id, label]) => {
       els.tabs.append(h(
         'button',
@@ -588,6 +601,8 @@ export default function createPanel(root, state, actions, { demoPages = {} } = {
 
   function renderFoot() {
     clear(els.foot);
+    // Added with the results: below the loader it would be pushed down when they arrive.
+    if (!state.result && !state.error) return;
     const next = state.mode === 'demo'
       ? h('p', {}, 'In Experience Workspace: ', h('b', {}, 'Prepare › Publish & Share'), ' then refreshes Facebook, pings Bing and posts to Slack.')
       : h('p', {}, 'Next: ', h('b', {}, 'Prepare › Publish & Share'), ' refreshes Facebook, pings Bing and posts to Slack.');
