@@ -414,7 +414,8 @@ export async function handle(request, env = {}, now = Date.now()) {
     }
     const body = await readBody(request);
     const page = validatePage(body);
-    await authorize(request, page, env, now);
+    // Marking a handoff built changes what the whole team sees, so it needs edit access.
+    await authorize(request, page, env, now, { write: route === 'status' });
     if (route === 'image') return await image(body, env, page, origin);
     if (route === 'import') return json(await importLink(body, env, page), 200, origin);
     return json(await panelRoutes[route](body, env, page), 200, origin);

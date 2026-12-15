@@ -141,7 +141,7 @@ Then use your own site's URLs in the `library` row (for example `https://main--{
 
 ## Set up the worker
 
-The worker is the inbox between Figma and EW. It stores each design for 30 days in Workers KV. Designers reach it with a shared **team key**; authors reach it with their Adobe sign-in, and only for sites they can read.
+The worker is the inbox between Figma and EW. It stores each design for 30 days in Workers KV. Designers reach it with a shared **team key**; authors reach it with their Adobe sign-in, and only for sites they can read (and, to mark a design built, edit).
 
 1. **Get the code and sign in to Cloudflare** (the free plan is enough):
 
@@ -279,7 +279,7 @@ The plugin reads the selected frame into a small layer tree: frames with their p
 ## Security
 
 - **The team key stays in the worker and the plugin.** The browser panel never sees it. Without the key nobody can send designs, and the key only allows sending and listing designs for the orgs in `ALLOWED_ORGS`.
-- **Authors use their own sign-in.** Every panel request carries the author's Adobe IMS token, and the worker checks that this token can read the current page through the Document Authoring source API (cached for five minutes). Requests for other orgs or sites, or from origins not in `ALLOWED_ORIGINS`, are refused. Each token or key is limited to 60 requests a minute.
+- **Authors use their own sign-in.** Every panel request carries the author's Adobe IMS token, and the worker checks that this token can read the current page through the Document Authoring source API (cached for five minutes). Marking a design built (or new again) changes what the whole team sees, so it also needs edit access to the page, read from the `X-da-actions` header Document Authoring sends back. Requests for other orgs or sites, or from origins not in `ALLOWED_ORIGINS`, are refused. Each token or key is limited to 60 requests a minute.
 - **Only pictures, checked.** The worker stores only JPEG and PNG files (checked by their first bytes, up to 5 MB each) and serves them with their own type, never as HTML or SVG.
 - **The Figma token stays in the worker** and only reads files: it needs just the `file_content:read` scope, and `FIGMA_FILES` can limit it to listed files. Only authors who can read the current page can use it, at 60 requests a minute each. Pictures are downloaded only from Figma's own hosts, over https, up to 10 MB each, and kept only if they are JPEG or PNG.
 - **One narrow write back.** The status a panel can set is *built* or *new*, with a link that must point to the author's own site (`da.live/canvas#/{org}/{site}/…` or `*--{site}--{org}.aem.page|live`).
