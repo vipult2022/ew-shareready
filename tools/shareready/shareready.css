@@ -111,9 +111,11 @@ body {
 }
 
 .sr-path {
+  min-height: 1.2em;
   margin: 0;
   overflow: hidden;
   font-size: 12px;
+  line-height: 1.2;
   color: var(--sr-muted);
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -312,6 +314,10 @@ body {
   background: conic-gradient(var(--tone) calc(var(--p) * 1%), #ebebeb 0);
   border-radius: 50%;
   transition: --p 0.6s ease;
+}
+
+.sr-ring-loading {
+  background: #ebebeb;
 }
 
 .sr-ring span {
@@ -1006,6 +1012,10 @@ body {
   color: var(--sr-muted);
   background: var(--sr-soft);
   border-top: 1px solid var(--sr-border);
+}
+
+.sr-foot:empty {
+  display: none;
 }
 
 .sr-foot p {

@@ -3,9 +3,9 @@ import { compare, titleOf } from './lib/page.js';
 import { dueDate } from './lib/config.js';
 import { createPayload, resubmitPayload } from './lib/requests.js';
 import {
-  changeList, statusChip, summarize, loader, notice, plural, ago,
+  changeList, statusChip, summarize, loader, notice, plural, ago, setupLink,
 } from './lib/view.js';
-import { startSession, closeDialog, DOCS_URL } from './lib/session.js';
+import { startSession, closeDialog } from './lib/session.js';
 
 const state = {
   session: null,
@@ -220,7 +220,7 @@ function setupView(error) {
     'warning',
     'ReviewLoop needs its worker',
     h('p', {}, error),
-    h('p', {}, h('a', { href: DOCS_URL, target: '_blank', rel: 'noopener' }, 'How to set up the worker')),
+    setupLink(state.session),
   );
 }
 
@@ -231,6 +231,7 @@ function buttonLabel(resubmit) {
 
 function renderForm() {
   const root = clear(els.form);
+  els.grid.classList.toggle('rl-loading', state.loading);
   if (state.loading) {
     root.append(loader());
     return;
@@ -285,8 +286,9 @@ function renderForm() {
 
 function render() {
   const { page } = state.session;
+  const subtitle = state.compared ? `${pageTitle()} · ${page.webPath}` : page.webPath;
   clear(els.head).append(
-    h('div', {}, h('h1', {}, 'Request review'), h('p', { class: 'rl-muted' }, state.compared ? `${pageTitle()} · ${page.webPath}` : page.webPath)),
+    h('div', {}, h('h1', {}, 'Request review'), h('p', { class: 'rl-muted', title: subtitle }, subtitle)),
   );
   renderChanges();
   renderForm();
@@ -388,7 +390,8 @@ async function init() {
   els.head = h('header', { class: 'rl-head' });
   els.changes = h('section', { class: 'rl-pane rl-pane-changes', 'aria-label': 'What changed' });
   els.form = h('section', { class: 'rl-pane rl-pane-form', 'aria-label': 'Review request' });
-  root.append(els.head, h('div', { class: 'rl-grid' }, els.changes, els.form));
+  els.grid = h('div', { class: 'rl-grid rl-loading' }, els.changes, els.form);
+  root.append(els.head, els.grid);
   els.changes.append(loader());
   state.session = await startSession();
   if (state.session.mode === 'demo') root.prepend(demoBar(state.session.api));

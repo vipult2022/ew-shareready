@@ -2,7 +2,7 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import worker, { siteLink, decodeImage } from '../worker/src/index.js';
-import { resetState } from '../worker/src/http.js';
+import { resetState, canWrite } from '../worker/src/http.js';
 
 const KEY = 'team-key-123';
 const SITE = { org: 'northwind', site: 'website' };
@@ -11,6 +11,7 @@ const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]).toString('base64');
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1]).toString('base64');
 const realFetch = globalThis.fetch;
 let daStatus;
+let daActions;
 let daCalls;
 let figmaCalls;
 let figmaReply;
@@ -111,6 +112,7 @@ let env;
 beforeEach(() => {
   resetState();
   daStatus = 200;
+  daActions = 'read,write';
   daCalls = [];
   env = { ALLOWED_ORGS: 'northwind', HANDOFF_KEY: KEY, HANDOFFS: memoryKv() };
   frameDoc = restFrame();
@@ -123,7 +125,8 @@ beforeEach(() => {
       return figmaFetch(u);
     }
     daCalls.push({ url: u, auth: init.headers?.Authorization });
-    return new Response(null, { status: daStatus });
+    const path = new URL(u).pathname.replace(/^\/source/, '');
+    return new Response(null, { status: daStatus, headers: { 'X-da-actions': `${path}=${daActions}` } });
   };
 });
 
@@ -254,6 +257,25 @@ test('panel: mark built shows up for the designer, with only site links', async 
   assert.equal((await panel('status', { id, status: 'built', url: 'https://evil.example/x' })).status, 400);
   assert.equal((await panel('status', { id, status: 'shipped' })).status, 400);
   assert.equal((await panel('status', { id: 'missing-1', status: 'built' })).status, 404);
+});
+
+test('panel: marking a handoff built needs edit access, reading does not', async () => {
+  const { id } = (await (await send()).json()).handoff;
+  daActions = 'read';
+  assert.equal((await panel('handoffs')).status, 200);
+  assert.equal((await panel('handoff', { id })).status, 200);
+  const refused = await panel('status', { id, status: 'built' });
+  assert.equal(refused.status, 403);
+  assert.match((await refused.json()).error, /not edit/);
+  const sent = (await (await call('sent', SITE)).json()).handoffs[0];
+  assert.equal(sent.status, 'new');
+});
+
+test('canWrite reads DA\'s X-da-actions header', () => {
+  assert.ok(canWrite('/northwind/website/a.html=read,write'));
+  assert.ok(!canWrite('/northwind/website/a.html=read'));
+  assert.ok(!canWrite('/northwind/website/write.html=read'));
+  assert.ok(!canWrite(null));
 });
 
 test('siteLink accepts only this site', () => {

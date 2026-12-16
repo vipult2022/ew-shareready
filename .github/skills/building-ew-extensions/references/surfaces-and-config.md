@@ -72,7 +72,8 @@ Add a sheet named after the extension, with `key | value` rows. EW ignores sheet
 
 Rules:
 - Every key has a default in code. Missing config means defaults, or the feature hides itself. It never means an error.
-- Any key can be overridden by a URL parameter of the same name (`my-tool.html?worker-url=…`). This is handy for testing a new worker without editing config.
+- Most keys can be overridden by a URL parameter of the same name (`my-tool.html?folder=/drafts`), which is handy for testing.
+- **Except `worker-url`:** the panel sends the author's IMS token there, so a crafted library link could steal it. Read it from the site config only; allow the URL override only when `location.hostname` is `localhost` or `127.0.0.1`. Keep `docs-url` and other link targets sheet-only too. Pass the host into `parseSettings(json, search, host)` so it stays testable.
 - Check URL values: allow only `https://` or `http://localhost` worker URLs, and strip trailing slashes.
 - For lists, use a second sheet (`my-tool-sources: title | id | filter`).
 - For per-type rules, use columns (`reviewloop-types: type | assignee | checklist | due-days`).

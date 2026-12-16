@@ -111,6 +111,12 @@ export function notice(tone, title, ...rest) {
   return h('div', { class: `rl-notice rl-tone-${tone}`, role: tone === 'error' ? 'alert' : 'status' }, h('strong', {}, title), ...rest);
 }
 
+/** The admin's `docs-url` setup link, or nothing when the site config doesn't set one. */
+export function setupLink(session) {
+  const url = session?.config?.docsUrl;
+  return url ? h('p', {}, h('a', { href: url, target: '_blank', rel: 'noopener' }, 'How to set up the worker')) : null;
+}
+
 /** "Maximus approved round 2 by closing NWB-1 in Jira, 5 min ago" */
 export function approvedLine(review, when = '') {
   const who = review.approvedBy || 'The reviewer';

@@ -84,13 +84,13 @@ Add a line on the real demo site, for example "Edit a page (needs access to the 
 
 Write numbered steps that a site admin who has never seen the repo can follow:
 
-1. **Copy the code.** Copy `tools/{name}.html` and `tools/{name}/` into the site repo (without `test/`, `worker/`, `docs/`). Add the `.hlxignore` lines. Commit and wait for Code Sync.
-   - Or **use it from this repo**: point the config row at `https://main--{site}--{owner}.aem.page/tools/{name}.html`. No code copy is needed, but you depend on this repo.
+1. **Copy the code (recommended).** Copy `tools/{name}.html` and `tools/{name}/` into the site repo (without `test/`, `worker/`, `docs/`). Add the `.hlxignore` lines. Commit and wait for Code Sync.
+   - Or **try the demo copy (evaluation only)**: point the config row at `https://main--{site}--{owner}.aem.page/tools/{name}.html`. Say plainly that this code receives the authors' IMS tokens, so production sites should host their own copy, or use one hosted by a team- or Adobe-owned org. Reviewers reject a personal repo as the recommended install.
 2. **Add the config row** at `https://da.live/config#/{org}/{site}/`:
    - `library` sheet: `title | path | icon | experience`, with the values as a code block.
    - `prepare` sheet: `title | path | icon | ref | experience=fullsize-dialog`.
    - `apps` sheet.
-3. **(If needed) Deploy the worker:** `cd tools/{name}/worker && npx wrangler deploy`, then `npx wrangler secret put {SECRET}`. Set `ALLOWED_ORGS`.
+3. **(If needed) Deploy the worker:** `cd tools/{name}/worker && npx wrangler deploy`, then `npx wrangler secret put {SECRET}`. Set `ALLOWED_ORGS` (it ships empty, and an empty list serves nobody).
 4. **Add the `{name}` sheet** with `worker-url` and any options.
 5. **Open a page** in EW and choose **Extensions › {Title}**. Say what success looks like.
 

@@ -215,14 +215,29 @@ a {
   font-size: 20px;
 }
 
+.rl-head > div {
+  min-width: 0;
+}
+
+/* One line, so the header keeps its height when the page title arrives. */
 .rl-head p {
   margin: 2px 0 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .rl-grid {
   display: grid;
   flex: 1;
   grid-template-columns: minmax(0, 1fr);
+}
+
+/* Stacked: the form would be pushed down when the changes arrive, so it waits for them. */
+@media (width < 800px) {
+  .rl-loading .rl-pane-form {
+    display: none;
+  }
 }
 
 .rl-pane {

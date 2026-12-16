@@ -28,7 +28,7 @@ Block Studio reads the block itself instead:
   </tr>
 </table>
 
-- **Try it now, no setup:** [Block Studio demo with a sample page](https://main--ew-shareready--vipult2022.aem.page/tools/blockstudio.html?demo=1)
+- **Try it now, no setup:** [demo with sample data](#try-it) (evaluation only, no sign-in)
 - **Third party:** GitHub: the icon picker lists the site's `/icons` folder through GitHub's public REST API. The AI actions use the EW assistant, so there are no keys to manage.
 - **Cost:** free. No worker, no secrets, no paid service.
 
@@ -124,30 +124,36 @@ The [demo](https://main--ew-shareready--vipult2022.aem.page/tools/blockstudio.ht
 
 ## Install
 
-You need an Edge Delivery Services site authored in Document Authoring (da.live) with Experience Workspace, and permission to edit the site config. Setup takes about two minutes.
+You need an Edge Delivery Services site authored in Document Authoring (da.live) with Experience Workspace, and permission to edit the site config. Setup takes about ten minutes.
 
-### Option A: use the hosted panel
+### Option A: host your own copy (recommended)
 
-Open your site config at `https://da.live/config#/{org}/{site}/` and add this row to the **`library`** sheet. If the sheet doesn't exist yet, add it with the **+** button next to the sheet tabs.
-
-| title | path | icon |
-| --- | --- | --- |
-| Block Studio | `https://main--ew-shareready--vipult2022.aem.page/tools/blockstudio.html` | `https://main--ew-shareready--vipult2022.aem.page/tools/blockstudio/icon.svg` |
-
-Save the config and reload EW. Open a page, then **Extensions › Block Studio**, and click inside a block.
-
-That's all: the [rules sheet](#configuration) is optional. The hosted panel runs in your browser and talks only to Adobe's APIs with your own sign-in, and to GitHub's public API for the icon list.
-
-### Option B: host your own copy
-
-To pin a version or change the code, copy these into your own site's repository:
+The panel works with your authors' Adobe sign-in (their IMS token), so run it from code your organisation controls and reviews. Copy these into your site's repository:
 
 ```text
 tools/blockstudio.html
 tools/blockstudio/
 ```
 
-Then use your own site's URLs in the `library` row (for example `https://main--{site}--{org}.aem.live/tools/blockstudio.html`). The files are plain JavaScript, HTML and CSS with no build step and no dependencies, and the folder needs nothing from the rest of this repo. Add `tools/blockstudio/test/*` and `tools/blockstudio/docs/*` to `.hlxignore` so they aren't served.
+The files are plain JavaScript, HTML and CSS with no build step and no dependencies, and the folder needs nothing from the rest of this repo. Add `tools/blockstudio/test/*` and `tools/blockstudio/docs/*` to `.hlxignore` so they aren't served.
+
+Then open your site config at `https://da.live/config#/{org}/{site}/` and add this row to the **`library`** sheet. If the sheet doesn't exist yet, add it with the **+** button next to the sheet tabs.
+
+| title | path | icon |
+| --- | --- | --- |
+| Block Studio | `https://main--{site}--{org}.aem.live/tools/blockstudio.html` | `https://main--{site}--{org}.aem.live/tools/blockstudio/icon.svg` |
+
+Save the config and reload EW. Open a page, then **Extensions › Block Studio**, and click inside a block.
+
+That's all: the [rules sheet](#configuration) is optional. The panel runs in your browser and talks only to Adobe's APIs with your own sign-in, and to GitHub's public API for the icon list.
+
+### Option B: try the demo copy (evaluation only)
+
+To try the panel on a test site before hosting it, point the `library` row at the demo copy instead. It is served from the author's demo site, can change without notice and receives the IMS token of whoever opens it, so don't use it with real authors or content.
+
+| title | path | icon |
+| --- | --- | --- |
+| Block Studio | `https://main--ew-shareready--vipult2022.aem.page/tools/blockstudio.html` | `https://main--ew-shareready--vipult2022.aem.page/tools/blockstudio/icon.svg` |
 
 ## Configuration
 
@@ -174,6 +180,7 @@ Special fields:
 | `variants` | `media-left, media-right, full-width` | Variants added to the Variant dropdown |
 | `items` | `faq, step`, or `all` | Rows with these keys are always items. `all` turns detection of options off. The `label` column names the items ("Slide") |
 | `icons` | `lock, piggy, phone` | Icons offered in the picker, in addition to the site's |
+| `docs-url` | `https://wiki.example.com/block-studio` | Block `*` only. Where the panel's Help link goes, for example your team's guide. With no row, the link is hidden |
 | `editors` | `ana@example.com, @example.com` | Block `*` only. Who can change field names and limits in the panel: emails, or `@domain` for everyone at a domain. See [Who can change field names](#who-can-change-field-names) |
 
 Example, as used by the demo:
@@ -415,7 +422,7 @@ flowchart LR
 
 ```sh
 npm install
-node --test tools/blockstudio/test/   # model, write-back, checks, sanitize and rules tests
+node --test tools/blockstudio/test/*.test.js   # model, write-back, checks, sanitize and rules tests
 npx eslint tools/blockstudio          # ESLint (airbnb)
 npx -y @adobe/aem-cli up              # serves the repo on localhost:3000
 ```

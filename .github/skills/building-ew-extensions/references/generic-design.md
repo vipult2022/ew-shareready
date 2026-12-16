@@ -17,7 +17,7 @@ Never migrate or rewrite existing content to suit the extension. Read what is th
 ## Config precedence
 
 ```
-built-in defaults  <  org config (/config/{org})  <  site config (/config/{org}/{site})  <  URL params (testing only)
+built-in defaults  <  org config (/config/{org})  <  site config (/config/{org}/{site})  <  URL params (testing only; never worker-url except on localhost)
 for rules:  type defaults  <  "all"/"*" rows  <  block-specific rows  <  label-specific rows
 ```
 

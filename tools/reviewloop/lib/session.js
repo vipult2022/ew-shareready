@@ -5,7 +5,9 @@
 
 // eslint-disable-next-line import/no-unresolved
 import DA_SDK from 'https://da.live/nx/utils/sdk.js';
-import { loadConfig, withQuery, parseConfig } from './config.js';
+import {
+  loadConfig, withQuery, parseConfig, isEditorOrigin,
+} from './config.js';
 import { createApi, createDemoApi, DEMO_AUTHOR } from './api.js';
 import {
   pageInfo, refreshPreview, publishPage, readDraft,
@@ -13,9 +15,6 @@ import {
 
 const SDK_TIMEOUT = 4000;
 const DEMO = new URL('../demo/', import.meta.url);
-
-export const REPO_URL = 'https://github.com/vipult2022/ew-shareready';
-export const DOCS_URL = `${REPO_URL}/tree/main/tools/reviewloop#readme`;
 
 const DEMO_CONFIG = {
   reviewloop: { data: [{ key: 'worker-url', value: 'demo' }] },
@@ -69,7 +68,8 @@ function startDemo() {
 function startLive(sdk) {
   let { token } = sdk;
   window.addEventListener('message', (e) => {
-    if (e.source === window.parent && e.data?.token) token = e.data.token;
+    if (e.source !== window.parent || !isEditorOrigin(e.origin)) return;
+    if (e.data?.token) token = e.data.token;
   });
   const auth = (url, opts = {}) => fetch(url, {
     ...opts,
@@ -112,7 +112,7 @@ function startLive(sdk) {
   };
   session.publish = () => publishPage(auth, () => token, page);
   return loadConfig(auth, page).then((config) => {
-    session.config = withQuery(config, window.location.search);
+    session.config = withQuery(config, window.location.search, window.location.hostname);
     session.api = createApi({ workerUrl: session.config.workerUrl, getToken: () => token });
     return session;
   });

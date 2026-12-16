@@ -5,7 +5,7 @@ import {
   buildContent, imagesIn, markdownToHtml, parseAttachments, suggestFormat, inlineValue,
 } from '../lib/format.js';
 import { orderFields, defaultFields, searchRecords } from '../lib/fields.js';
-import { parseSettings, parseSources } from '../lib/config.js';
+import { parseSettings, parseSources, isEditorOrigin } from '../lib/config.js';
 import {
   demoConnection, tokenConnection, savedToken, saveToken, TOKEN_PATTERN,
 } from '../lib/connection.js';
@@ -110,8 +110,21 @@ test('settings: sheet, URL overrides and safe worker URLs only', () => {
   assert.equal(s['link-text'], 'Details');
   assert.equal(s['worker-url'], 'https://w.test');
   assert.equal(s.locale, 'en-gb');
-  assert.equal(parseSettings(null, '?worker-url=http://evil.test')['worker-url'], undefined);
-  assert.equal(parseSettings(null, '?worker-url=http://localhost:8787')['worker-url'], 'http://localhost:8787');
+  assert.equal(parseSettings(null, '?worker-url=http://evil.test', 'localhost')['worker-url'], undefined);
+  assert.equal(parseSettings(null, '?worker-url=http://localhost:8787', 'localhost')['worker-url'], 'http://localhost:8787');
+  // Outside localhost a link must not choose where the IMS token goes.
+  const site = { airtable: { data: [{ key: 'worker-url', value: 'https://good.example' }] } };
+  const attack = '?worker-url=https://evil.example';
+  assert.equal(parseSettings(site, attack, 'main--site--org.aem.page')['worker-url'], 'https://good.example');
+  assert.equal(parseSettings(null, attack)['worker-url'], undefined);
+  assert.equal(parseSettings(site, attack, '127.0.0.1')['worker-url'], 'https://evil.example');
+});
+
+test('settings: docs-url comes from the sheet only and must be https', () => {
+  const docs = (value) => ({ airtable: { data: [{ key: 'docs-url', value }] } });
+  assert.equal(parseSettings(docs('https://wiki.example/airtable'))['docs-url'], 'https://wiki.example/airtable');
+  assert.equal(parseSettings(docs('http://wiki.example/insecure'))['docs-url'], undefined);
+  assert.equal(parseSettings(null, '?docs-url=https://evil.example', 'localhost')['docs-url'], undefined);
 });
 
 test('sources: valid rows only, with fields and options', () => {
@@ -207,4 +220,10 @@ test('image names and folders are safe', () => {
   assert.equal(slug('Everyday Checking.JPG'), 'everyday-checking');
   assert.equal(cleanFolder('/media/../airtable/'), '/media/airtable');
   assert.equal(cleanFolder(''), '/media/airtable');
+});
+
+test('isEditorOrigin: only da.live may post a fresh token', () => {
+  ['https://da.live', 'https://stage.da.live', 'http://localhost:3000'].forEach((o) => assert.ok(isEditorOrigin(o), o));
+  ['https://evil.example', 'https://da.live.evil.example', 'https://evilda.live', 'http://da.live', 'null', '']
+    .forEach((o) => assert.ok(!isEditorOrigin(o), o));
 });

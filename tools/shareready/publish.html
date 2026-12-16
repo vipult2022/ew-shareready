@@ -9,6 +9,8 @@
   <link rel="stylesheet" href="/tools/shareready/shareready.css">
   <link rel="stylesheet" href="/tools/shareready/publish.css">
   <script type="module" src="/tools/shareready/publish.js"></script>
+  <!-- Loaded on its own so EW's one-time handshake is caught before load, without delaying the panel. -->
+  <script type="module" async src="https://da.live/nx/utils/sdk.js"></script>
 </head>
 <body>
   <main class="sr-publish"></main>

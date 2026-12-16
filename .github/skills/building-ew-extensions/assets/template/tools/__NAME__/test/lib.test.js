@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  parseSettings, loadSiteConfig, docPath, SHEET,
+  parseSettings, loadSiteConfig, docPath, isEditorOrigin, SHEET,
 } from '../lib/config.js';
 import {
   safeUrl, normalizeItem, normalizeItems, filterItems,
@@ -47,7 +47,21 @@ test('parseSettings drops unsafe or invalid values', () => {
   assert.equal(s['worker-url'], undefined);
   assert.equal(s['heading-level'], '3');
   assert.equal(s.block, '');
-  assert.equal(parseSettings(null, '?worker-url=http://localhost:8787/')['worker-url'], 'http://localhost:8787');
+  assert.equal(parseSettings(null, '?worker-url=http://localhost:8787/', 'localhost')['worker-url'], 'http://localhost:8787');
+});
+
+test('only a panel on localhost lets the URL choose the worker', () => {
+  // The panel sends the author's IMS token to the worker, so a link must not pick it.
+  const site = config([{ key: 'worker-url', value: 'https://good.example.com' }]);
+  const attack = '?worker-url=https://evil.example.com';
+  assert.equal(parseSettings(site, attack, 'main--site--org.aem.page')['worker-url'], 'https://good.example.com');
+  assert.equal(parseSettings(null, attack)['worker-url'], undefined);
+  assert.equal(parseSettings(site, attack, 'localhost')['worker-url'], 'https://evil.example.com');
+});
+
+test('isEditorOrigin accepts da.live hosts and local da.live only', () => {
+  ['https://da.live', 'https://main--da-live--adobe.da.live', 'http://localhost:3000'].forEach((o) => assert.ok(isEditorOrigin(o), o));
+  ['https://da.live.evil.example', 'https://evil.example', 'null', '', undefined].forEach((o) => assert.ok(!isEditorOrigin(o), o));
 });
 
 test('docPath maps folders to index and drops .html', () => {

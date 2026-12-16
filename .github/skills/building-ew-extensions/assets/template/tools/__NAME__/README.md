@@ -17,20 +17,23 @@ __TITLE__ lets Experience Workspace authors {do something} with {service}, witho
 
 ## Try it
 
-- **Sample data, no setup:** `https://main--{site}--{org}.aem.page/tools/__NAME__.html?demo=1`
+- **Sample data, no setup (evaluation only):** `https://main--{site}--{org}.aem.page/tools/__NAME__.html?demo=1`
 - **Video:** {link to a 2–3 minute demo}
 
 ## Install
 
 You need edit access to the site's config at `https://da.live/config#/{org}/{site}`.
 
-**Option A: use the hosted copy.** Add a row to the `library` sheet:
+**Option A: host your own copy (recommended).** The panel handles your authors' Adobe sign-in tokens, so serve it from a code repo your team controls:
+
+1. Copy `tools/__NAME__.html` and `tools/__NAME__/` (without `test/` and `worker/`) into your site's code repo and merge.
+2. Add a row to the `library` sheet:
 
 | title | path | icon | experience |
 |---|---|---|---|
-| __TITLE__ | `https://main--{site}--{org}.aem.page/tools/__NAME__.html` | `https://main--{site}--{org}.aem.page/tools/__NAME__/icon.svg` | inline |
+| __TITLE__ | `https://main--{your-site}--{your-org}.aem.page/tools/__NAME__.html` | `https://main--{your-site}--{your-org}.aem.page/tools/__NAME__/icon.svg` | inline |
 
-**Option B: your own copy.** Copy `tools/__NAME__.html` and `tools/__NAME__/` (without `test/` and `worker/`) into your site's code repo, then use your site's URLs in the row above.
+**Option B: try the demo copy (evaluation only).** Use `https://main--{site}--{org}.aem.page/tools/__NAME__.html` in the row above to try it on a test site. Don't use it on production content: that code is outside your control and would receive your authors' tokens.
 
 Reload Experience Workspace after changing the config. EW reads it only on load.
 
@@ -45,7 +48,7 @@ All settings are optional except `worker-url`. Add a sheet named `__NAME__` to t
 | `heading-level` | 2–6 | 3 |
 | `link-text` | Text of the inserted link | Read more |
 
-You can also pass any setting in the panel URL, e.g. `__NAME__.html?block=Cards`. That's handy for testing.
+You can also pass any setting in the panel URL, e.g. `__NAME__.html?block=Cards`. That's handy for testing. `worker-url` is the exception: the URL can set it only when the panel runs on `localhost`, because the panel sends the author's token to the worker.
 
 ## Worker
 
@@ -55,7 +58,7 @@ You can also pass any setting in the panel URL, e.g. `__NAME__.html?block=Cards`
 cd tools/__NAME__/worker
 npx wrangler login
 npx wrangler secret put SERVICE_TOKEN     # paste the {service} API token
-# edit wrangler.toml: ALLOWED_ORGS = "{org}" and SERVICE_URL
+# edit wrangler.toml (it ships empty on purpose): ALLOWED_ORGS = "{org}" and SERVICE_URL
 npx wrangler deploy
 curl https://__NAME__.{account}.workers.dev/status    # "configured": true
 ```
@@ -95,6 +98,7 @@ curl https://__NAME__.{account}.workers.dev/status    # "configured": true
 ```bash
 npx -y @adobe/aem-cli up                       # http://localhost:3000/tools/__NAME__.html?demo=1
 npm run lint && npm test
+node --test tools/__NAME__/test/*.test.js      # just this extension (Node 24 needs the *.test.js glob)
 ```
 
 In EW, add `?ref=local` to the editor URL to load your local code.

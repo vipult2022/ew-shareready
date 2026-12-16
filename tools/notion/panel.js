@@ -1,6 +1,5 @@
 import { h, clear, fill } from './lib/dom.js';
 
-const DOCS_URL = 'https://github.com/vipult2022/ew-shareready/tree/main/tools/notion#readme';
 const SEARCH = '__search';
 const LOGO = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3" width="17" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.5 16.5v-9l7 9v-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const HIDDEN = ['title'];
@@ -71,7 +70,7 @@ export default function createPanel(root, state, actions) {
         h('li', {}, 'Deploy the worker from this repo with the integration secret.'),
         h('li', {}, 'In the site config, add a ', h('code', {}, 'notion'), ' sheet with ', h('code', {}, 'worker-url'), '.'),
       ),
-      h('p', {}, h('a', { href: DOCS_URL, target: '_blank', rel: 'noopener' }, 'Step-by-step setup guide')),
+      state.settings['docs-url'] && h('p', {}, h('a', { href: state.settings['docs-url'], target: '_blank', rel: 'noopener' }, 'Step-by-step setup guide')),
       h('button', { class: 'nt-btn', type: 'button', onclick: actions.tryDemo }, 'Try it with sample data'),
     );
   }

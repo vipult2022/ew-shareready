@@ -2,7 +2,7 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import worker, { resetCache, toItems } from '../worker/src/index.js';
-import { resetState } from '../worker/src/http.js';
+import { resetState, authorize, canWrite } from '../worker/src/http.js';
 
 const ENV = { ALLOWED_ORGS: 'northwind', SERVICE_URL: 'https://api.example.com', SERVICE_TOKEN: 'team-secret' };
 const PAGE = { org: 'northwind', site: 'website', path: '/offers/spring' };
@@ -10,6 +10,7 @@ const ORIGIN = 'https://da.live';
 const realFetch = globalThis.fetch;
 let calls;
 let daStatus;
+let daActions;
 let serviceStatus;
 
 beforeEach(() => {
@@ -17,13 +18,14 @@ beforeEach(() => {
   resetCache();
   calls = [];
   daStatus = 200;
+  daActions = '/northwind/website/offers/spring.html=read,write';
   serviceStatus = 200;
   globalThis.fetch = async (url, init = {}) => {
     const u = new URL(url);
     calls.push({
       host: u.host, path: u.pathname, auth: init.headers?.Authorization, method: init.method || 'GET',
     });
-    if (u.host === 'admin.da.live') return new Response(null, { status: daStatus });
+    if (u.host === 'admin.da.live') return new Response(null, { status: daStatus, headers: { 'X-da-actions': daActions } });
     if (u.host === 'api.example.com') {
       return Response.json({ items: [{ id: 1, name: 'Northwind Savings', url: 'https://example.com/s' }] }, { status: serviceStatus });
     }
@@ -105,6 +107,20 @@ test('service errors become clear messages', async () => {
   const resp = await post('items');
   assert.equal(resp.status, 502);
   assert.match((await resp.json()).error, /SERVICE_TOKEN/);
+});
+
+test('write routes need edit access, read routes only read access', async () => {
+  assert.equal(canWrite('/northwind/website/a.html=read,write'), true);
+  assert.equal(canWrite('/northwind/website/a.html=read'), false);
+  assert.equal(canWrite(null), false);
+  daActions = '/northwind/website/offers/spring.html=read';
+  const request = new Request('https://w.example.com/x', { headers: { Authorization: 'Bearer ims-token' } });
+  await authorize(request, PAGE, ENV);
+  // The cached answer must not let a read-only author through a write route.
+  const forWrite = () => authorize(request, PAGE, ENV, Date.now(), { write: true });
+  await assert.rejects(forWrite(), (e) => e.status === 403);
+  resetState();
+  await assert.rejects(forWrite(), (e) => e.status === 403);
 });
 
 test('toItems accepts common list shapes and caps the size', () => {

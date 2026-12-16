@@ -1,5 +1,3 @@
-// eslint-disable-next-line import/no-unresolved
-import DA_SDK from 'https://da.live/nx/utils/sdk.js';
 import {
   parseHtml, extractPage, pagePathname, withSavedMetadata, metadataSignature,
 } from './lib/extract.js';
@@ -9,7 +7,7 @@ import {
 } from './lib/metadata-block.js';
 import {
   createFetcher, fetchSource, loadConfig, configFromQuery, loadBulk, bulkFor, findSiteIndex,
-  loadImageInfo, siteOrigins,
+  loadImageInfo, siteOrigins, isEditorOrigin,
 } from './lib/sources.js';
 import {
   DEMO_PAGES, DEMO_HOST, DEMO_BRAND, demoUrl, demoIndexUrl,
@@ -18,6 +16,7 @@ import createPanel from './panel.js';
 
 const params = new URLSearchParams(window.location.search);
 
+const SDK_URL = 'https://da.live/nx/utils/sdk.js';
 const SDK_TIMEOUT = 4000;
 // EW saves the draft about 2s after the last edit (10s at most while typing).
 const SAVED_DELAYS = [2500, 7000];
@@ -29,7 +28,7 @@ const state = {
   sdk: null,
   context: null,
   fetcher: createFetcher(null),
-  config: configFromQuery(window.location.search),
+  config: configFromQuery(window.location.search, window.location.hostname),
   bulk: {},
   index: null,
   indexError: null,
@@ -249,13 +248,15 @@ async function startLive(sdk) {
   state.fetcher.setToken(sdk.token);
   state.mode = sdk.capabilities?.liveDocument === 1 ? 'ew' : 'da';
   window.addEventListener('message', (e) => {
-    if (e.source === window.parent && e.data?.token) state.fetcher.setToken(e.data.token);
+    if (e.source !== window.parent || !isEditorOrigin(e.origin)) return;
+    if (e.data?.token) state.fetcher.setToken(e.data.token);
   });
   panel.render();
 
   // The page is read while config loads; bulk metadata and the index re-check when they land.
   settings = loadConfig(state.fetcher, state.context).then((config) => {
-    state.config = { ...config, ...configFromQuery(window.location.search) };
+    const query = configFromQuery(window.location.search, window.location.hostname);
+    state.config = { ...config, ...query };
   });
   loadBulk(state.fetcher, state.context).then((bulk) => {
     if (!bulk) return;
@@ -283,26 +284,40 @@ async function startLive(sdk) {
   }
 }
 
-async function loadDemo(name) {
+async function loadDemo(name, ready) {
   state.demo = name in DEMO_PAGES ? name : 'spring-savings';
   state.review = null;
   const resp = await fetch(demoUrl(state.demo));
   state.html = await resp.text();
   state.doc = parseHtml(state.html);
+  await ready;
   await analyze();
 }
 
-async function startDemo(fallback) {
+function setDemoMode(fallback) {
   state.mode = 'demo';
   state.demoFallback = fallback;
   state.config = { brand: DEMO_BRAND, ...state.config };
-  try {
-    const resp = await fetch(demoIndexUrl());
-    state.index = resp.ok ? await resp.json() : null;
-  } catch {
-    state.index = null;
-  }
-  await loadDemo(state.demo);
+}
+
+async function startDemo() {
+  // The sample index and page load in parallel.
+  const index = fetch(demoIndexUrl())
+    .then((resp) => (resp.ok ? resp.json() : null))
+    .catch(() => null)
+    .then((value) => { state.index = value; });
+  await loadDemo(state.demo, index);
+}
+
+/**
+ * The page loads the SDK in its own script tag, so it hears EW's handshake before `load`.
+ * Importing the same URL here returns that instance without holding up the demo.
+ */
+function loadSdk() {
+  // eslint-disable-next-line import/no-unresolved
+  const sdk = import(SDK_URL).then((m) => m.default).catch(() => null);
+  const timeout = new Promise((resolve) => { setTimeout(() => resolve(null), SDK_TIMEOUT); });
+  return Promise.race([sdk, timeout]);
 }
 
 /* Actions used by the panel */
@@ -477,6 +492,9 @@ function refresh() {
 }
 
 async function init() {
+  const embedded = window.parent !== window && !params.has('demo');
+  // Outside EW the demo is known up front, so the first paint already has its layout.
+  if (!embedded) setDemoMode(!params.has('demo'));
   panel = createPanel(document.querySelector('main'), state, {
     startReview,
     updateDraft,
@@ -492,18 +510,16 @@ async function init() {
     },
   }, { demoPages: DEMO_PAGES });
   panel.render();
-  const embedded = window.parent !== window && !params.has('demo');
-  const sdk = embedded
-    ? await Promise.race([
-      DA_SDK,
-      new Promise((resolve) => { setTimeout(() => resolve(null), SDK_TIMEOUT); }),
-    ])
-    : null;
+  const sdk = embedded ? await loadSdk() : null;
   if (sdk?.context?.org) {
     await startLive(sdk);
-  } else {
-    await startDemo(embedded || !params.has('demo'));
+    return;
   }
+  if (embedded) {
+    setDemoMode(true);
+    panel.render();
+  }
+  await startDemo();
 }
 
 init();

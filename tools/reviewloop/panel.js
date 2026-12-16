@@ -4,8 +4,9 @@ import { locate } from './lib/comments.js';
 import { resubmitPayload } from './lib/requests.js';
 import {
   changeList, statusChip, summarize, loader, notice, plural, ago, formatDate, approvedLine,
+  setupLink,
 } from './lib/view.js';
-import { startSession, DOCS_URL } from './lib/session.js';
+import { startSession } from './lib/session.js';
 import { DEMO_REVIEWER } from './lib/api.js';
 
 const POLL = 15000;
@@ -218,7 +219,7 @@ function render() {
   }
   if (state.error) {
     body.append(state.setup
-      ? notice('warning', 'ReviewLoop needs its worker', h('p', {}, state.error), h('p', {}, h('a', { href: DOCS_URL, target: '_blank', rel: 'noopener' }, 'How to set up the worker')))
+      ? notice('warning', 'ReviewLoop needs its worker', h('p', {}, state.error), setupLink(state.session))
       : notice('error', 'Could not check the review', h('p', {}, state.error)));
     return;
   }

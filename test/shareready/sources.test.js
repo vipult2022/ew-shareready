@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  parseConfig, configFromQuery, bulkFor, toAdminUrl, siteOrigins, loadConfig, fetchSource,
+  parseConfig, configFromQuery, docsUrl, bulkFor, toAdminUrl, siteOrigins, loadConfig, fetchSource,
   findSiteIndex,
 } from '../../tools/shareready/lib/sources.js';
 import { platformIssues } from '../../tools/shareready/lib/checks.js';
@@ -31,6 +31,18 @@ test('reads the shareready sheet from a multi-sheet site config', () => {
 
 test('takes known config keys from the plugin URL only', () => {
   assert.deepEqual(configFromQuery('?host=www.example.com&token=nope&brand='), { host: 'www.example.com' });
+  // A link must not choose where the IMS token goes, except when testing on localhost.
+  const attack = '?worker-url=https://evil.example&brand=Demo';
+  assert.deepEqual(configFromQuery(attack, 'main--site--org.aem.page'), { brand: 'Demo' });
+  assert.deepEqual(configFromQuery(attack), { brand: 'Demo' });
+  assert.equal(configFromQuery(attack, 'localhost')['worker-url'], 'https://evil.example');
+  assert.equal(configFromQuery('?docs-url=https://evil.example', 'localhost')['docs-url'], undefined);
+});
+
+test('docsUrl: the help link is https or hidden', () => {
+  assert.equal(docsUrl({ 'docs-url': 'https://wiki.example/shareready' }), 'https://wiki.example/shareready');
+  assert.equal(docsUrl({ 'docs-url': 'http://wiki.example/insecure' }), '');
+  assert.equal(docsUrl({}), '');
 });
 
 test('bulk metadata matches globs and later rows win', () => {

@@ -111,12 +111,20 @@ function checkEntry(root, name, sources) {
 
   const SDK = 'https://da.live/nx/utils/sdk.js';
   const staticImport = sources.filter(([, text]) => new RegExp(`^import\\s+\\w+\\s+from\\s+['"]${SDK.replace(/[./]/g, '\\$&')}['"]`, 'm').test(text));
-  const dynamicImport = sources.filter(([, text]) => text.includes(`import('${SDK}')`) || text.includes(`import("${SDK}")`));
-  if (dynamicImport.length) error(`dynamic import of the DA SDK in ${dynamicImport.map(([f]) => f).join(', ')}: it can miss EW's one-time init. Import it statically.`);
+  // import(SDK) or import(SDK_URL) where the file names the SDK URL.
+  const dynamicImport = sources.filter(([f, text]) => !staticImport.some(([s]) => s === f)
+    && text.includes(SDK) && /\bimport\(\s*['"\w]/.test(text));
+  // <script type="module" async src="…sdk.js"> starts the SDK while the HTML parses, so a later
+  // dynamic import() of the same URL gets the same, already-listening module.
+  const sdkTag = pages.some((page) => (readFileSync(page, 'utf8').match(/<script\b[^>]*>/gi) || [])
+    .some((tag) => /type=["']module["']/i.test(tag) && tag.includes(`src="${SDK}"`)));
+  if (dynamicImport.length && !sdkTag) error(`dynamic import of the DA SDK in ${dynamicImport.map(([f]) => f).join(', ')}: it can miss EW's one-time init. Import it statically, or also load it with <script type="module" async src="${SDK}"> in the HTML.`);
+  if (dynamicImport.length && sdkTag) pass(`DA SDK loads from a module <script> in the HTML and ${dynamicImport.map(([f]) => f).join(', ')} imports it`);
   if (!staticImport.length && !dynamicImport.length) warn('no DA SDK import found (fine for a page that never talks to EW)');
-  if (staticImport.length) {
-    pass(`static DA SDK import in ${staticImport.map(([f]) => f).join(', ')}`);
-    const text = staticImport.map(([, t]) => t).join('\n');
+  const sdkFiles = [...staticImport, ...(sdkTag ? dynamicImport : [])];
+  if (staticImport.length) pass(`static DA SDK import in ${staticImport.map(([f]) => f).join(', ')}`);
+  if (sdkFiles.length) {
+    const text = sdkFiles.map(([, t]) => t).join('\n');
     if (/Promise\.race/.test(text) && /setTimeout/.test(text)) pass('SDK is raced against a timeout');
     else warn('DA_SDK never resolves outside EW: race it against a timeout (about 4 s)');
     if (/demo/i.test(text)) pass('has a demo/fallback path');
@@ -124,6 +132,20 @@ function checkEntry(root, name, sources) {
     if (/capabilities/.test(text)) pass('checks SDK capabilities');
     else if (/sendHTMLReplace|subscribeLiveDocument|setPrompt|replace:\s*true/.test(text)) warn('uses optional SDK actions without checking sdk.capabilities');
   }
+}
+
+/** Token handling: who may send a fresh token, and who chooses where the token goes. */
+function checkTokenSafety(sources) {
+  // Look at the first few lines of each message listener that reads a token.
+  const bodies = (t) => [...t.matchAll(/addEventListener\(\s*['"]message['"]/g)].map((m) => t.slice(m.index, m.index + 300));
+  const listeners = sources.filter(([, t]) => bodies(t).some((b) => /\.token\b/.test(b)));
+  const noOrigin = listeners.filter(([, t]) => bodies(t).some((b) => /\.token\b/.test(b) && !/\.origin\b/.test(b)));
+  if (noOrigin.length) warn(`${noOrigin.map(([f]) => f).join(', ')}: the token message listener should check e.origin (da.live, *.da.live, localhost), not only e.source`);
+  else if (listeners.length) pass('token message listeners check the origin');
+  // Heuristic: reads URL params and names worker-url, with no sign of a host check anywhere.
+  const fromUrl = sources.filter(([, t]) => /['"]worker-url['"]/.test(t) && /URLSearchParams|searchParams|location\.search/.test(t));
+  const ungated = fromUrl.filter(([, t]) => !/isLocalHost|localhost|127\.0\.0\.1|location\.hostname/.test(t));
+  if (ungated.length) warn(`${ungated.map(([f]) => f).join(', ')}: a URL parameter may set worker-url. The author's token is sent there, so allow it only on localhost`);
 }
 
 function checkServed(root, name, files) {
@@ -167,6 +189,9 @@ function checkReadme(root, name) {
   if (missing.length) warn(`README has no section for: ${missing.join(', ')}`);
   else pass('README has the expected sections');
   if (PLACEHOLDERS.test(text)) warn(`README still has template placeholders like ${text.match(PLACEHOLDERS)[0]}`);
+  const bareTest = text.match(/node\s+(?:[^\n`]*\s)?--test\s+[^\n`]*?tools\/[\w-]+\/test\/?(?=[\s`"']|$)/m);
+  if (bareTest) warn(`README runs tests on a folder (${bareTest[0].trim()}): Node 24 needs a file glob, e.g. tools/${name}/test/*.test.js`);
+  if (/option a[^\n]*hosted/i.test(text)) warn('README recommends the hosted copy first. The panel handles authors\' IMS tokens: recommend self-hosting and mark a hosted copy as evaluation only');
 }
 
 function checkImages(root, name) {
@@ -195,7 +220,10 @@ function checkWrangler(root, name) {
     if (line.startsWith('[')) section = line;
     const m = line.match(/^([A-Z0-9_]+)\s*=\s*"([^"]*)"/);
     if (!m || section !== '[vars]') return;
-    if (m[1] === 'ALLOWED_ORGS') orgs = true;
+    if (m[1] === 'ALLOWED_ORGS') {
+      orgs = true;
+      if (m[2]) warn(`wrangler.toml ships ALLOWED_ORGS = "${m[2]}": commit it empty so each admin fills in their own org`);
+    }
     if (/SECRET|TOKEN|PASSWORD|WEBHOOK|PRIVATE/.test(m[1]) && m[2]) {
       bad += 1;
       error(`wrangler.toml [vars] has ${m[1]} with a value: use  npx wrangler secret put ${m[1]}`);
@@ -206,6 +234,10 @@ function checkWrangler(root, name) {
 }
 
 function checkTests(root, name) {
+  if (!existsSync(join(root, 'tools', name, 'test')) && existsSync(join(root, 'test', name))) {
+    pass(`has tests in test/${name}/`);
+    return;
+  }
   const dir = join(root, 'tools', name, 'test');
   if (!existsSync(dir)) {
     warn(`no tools/${name}/test/: add node:test unit tests for lib/ (and the worker)`);
@@ -213,8 +245,9 @@ function checkTests(root, name) {
   }
   const pkg = join(root, 'package.json');
   const script = existsSync(pkg) ? JSON.parse(readFileSync(pkg, 'utf8')).scripts?.test || '' : '';
-  if (script.includes(`tools/${name}/test`)) pass('tests run with npm test');
-  else warn(`package.json "test" does not include tools/${name}/test/`);
+  if (new RegExp(`tools/${name}/test/?(?=[\\s"']|$)`).test(script)) warn(`package.json "test" passes the tools/${name}/test/ folder: Node 24 needs a file glob, e.g. "tools/${name}/test/*.test.js"`);
+  else if (script.includes(`tools/${name}/test`) || script.includes('tools/*/test/')) pass('tests run with npm test');
+  else warn(`package.json "test" does not include tools/${name}/test/*.test.js`);
 }
 
 function main() {
@@ -231,6 +264,7 @@ function main() {
     .map((rel) => [rel, readFileSync(join(root, rel), 'utf8')]);
 
   checkEntry(root, name, sources);
+  checkTokenSafety(sources);
   checkServed(root, name, files);
   checkSecrets(files, root, args.deny);
   checkReadme(root, name);

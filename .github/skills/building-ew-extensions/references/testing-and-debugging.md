@@ -4,6 +4,7 @@
 - [Test layers](#test-layers)
 - [Unit tests](#unit-tests)
 - [Browser checks outside EW](#browser-checks-outside-ew)
+- [Performance and layout shift](#performance-and-layout-shift)
 - [Inside EW](#inside-ew)
 - [Debugging recipes](#debugging-recipes)
 - [Before a PR](#before-a-pr)
@@ -23,7 +24,7 @@ Unit tests can't catch layout, focus or write-back problems. Do at least one bro
 ## Unit tests
 
 - Use `node:test` + `node:assert/strict`. There's no framework. Use `linkedom` (a devDependency) for DOM parsing in Node.
-- Add the folder to `package.json` → `"test": "node --test … tools/{name}/test/"` and add `tools/{name}/test/*` to `.hlxignore`.
+- Add a **file glob** to `package.json` → `"test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"tools/*/test/*.test.js\""` and add `tools/{name}/test/*` to `.hlxignore`. Node 24 rejects a bare folder (`node --test tools/{name}/test/` fails), so READMEs must use `node --test tools/{name}/test/*.test.js` too. Quote globs so Node expands them, not the shell.
 - Stub `globalThis.fetch` per test and restore it in `afterEach`. Assert the URLs, methods and headers that were called.
 - Give modules with in-memory state a `resetState()` or `resetCache()` export for tests.
 - Use fictional data only (Northwind Bank). Fake tokens must not look real: use `'ims-token'`, not a JWT-shaped string.
@@ -39,6 +40,27 @@ open "http://localhost:3000/tools/{name}.html?demo=1"
 - The demo has to work with no SDK, no token and no network beyond `localhost`.
 - Check at widths 320, 400 and 600, and in dark OS mode (`color-scheme: light` keeps it readable).
 - Puppeteer or Playwright screenshots catch toolbar wrapping and overflow. Keep scripts outside the repo, or in `.hlxignore`d `demo/*.mjs`.
+
+## Performance and layout shift
+
+- **Lighthouse locally.** The PageSpeed Insights API runs out of quota quickly. Run Lighthouse 12 against the branch preview instead:
+  `CHROME_PATH="{path to Chrome}" npx -y lighthouse@12 "https://{branch}--{site}--{org}.aem.page/tools/{name}.html?demo" --only-categories=performance --form-factor=mobile --quiet --output=json`
+  A Playwright Chromium works as `CHROME_PATH`. Aim for 90+ and CLS 0. `noindex` on tool pages lowers the SEO score on purpose: ignore it.
+- **Which element shifts.** Record `layout-shift` entries with their sources in Playwright, on a throttled connection, at 360, 412 and 1280 px:
+
+```js
+await page.addInitScript(() => {
+  window.shifts = [];
+  new PerformanceObserver((list) => list.getEntries().forEach((e) => {
+    if (!e.hadRecentInput) window.shifts.push({ value: e.value, nodes: e.sources.map((s) => s.node?.className) });
+  })).observe({ type: 'layout-shift', buffered: true });
+});
+await page.goto(url, { waitUntil: 'networkidle' });
+await page.waitForTimeout(5000); // past the 4 s SDK race
+console.log(await page.evaluate(() => window.shifts));
+```
+
+- Fixes are in ui-patterns.md → "No layout shift while loading".
 
 ## Inside EW
 

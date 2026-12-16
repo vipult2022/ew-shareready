@@ -306,7 +306,13 @@ test('settings come from the notion sheet and the URL', () => {
   assert.equal(settings['image-folder'], '/media/briefs');
   assert.equal(settings.unknown, undefined);
   assert.equal(parseSettings({ notion: [{ key: 'worker-url', value: 'http://evil.test' }] })['worker-url'], undefined);
-  assert.equal(parseSettings(null, '?worker-url=http://localhost:8787')['worker-url'], 'http://localhost:8787');
+  assert.equal(parseSettings(null, '?worker-url=http://localhost:8787', 'localhost')['worker-url'], 'http://localhost:8787');
+  // Outside localhost a link must not choose where the IMS token goes.
+  const site = { notion: { data: [{ key: 'worker-url', value: 'https://good.example' }] } };
+  const attack = '?worker-url=https://evil.example';
+  assert.equal(parseSettings(site, attack, 'main--site--org.aem.page')['worker-url'], 'https://good.example');
+  assert.equal(parseSettings(null, attack)['worker-url'], undefined);
+  assert.equal(parseSettings(site, attack, '127.0.0.1')['worker-url'], 'https://evil.example');
 });
 
 test('sources need a title and a database id or link', () => {

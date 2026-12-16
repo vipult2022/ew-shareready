@@ -14,10 +14,12 @@ compatibility_date = "2025-10-01"
 
 [vars]
 # Required. Comma-separated orgs ("my-org") or sites ("my-org/my-site") this worker reviews for.
-ALLOWED_ORGS = "vipult2022"
+# Empty means the worker refuses every request with a setup error until you fill it in.
+ALLOWED_ORGS = ""
 # Required. Your Jira Cloud site and the project key reviews go to.
-JIRA_BASE_URL = "https://vipult220.atlassian.net"
-JIRA_PROJECT = "NWB"
+# For example JIRA_BASE_URL = "https://your-site.atlassian.net" and JIRA_PROJECT = "WEB".
+JIRA_BASE_URL = ""
+JIRA_PROJECT = ""
 # Optional. The issue type for new reviews. Default: Task.
 # JIRA_ISSUE_TYPE = "Task"
 # Optional. Jira status names, if they differ from the defaults shown in brackets.

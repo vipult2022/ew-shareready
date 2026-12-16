@@ -1,6 +1,6 @@
 /**
  * ReviewLoop settings from the site config (da.live/config#/{org}/{site}):
- * - sheet `reviewloop`: key/value rows (worker-url, due-days, require-approval)
+ * - sheet `reviewloop`: key/value rows (worker-url, docs-url, due-days, require-approval)
  * - sheet `reviewloop-types`: one row per review type (type, assignee, checklist, due-days)
  * Jira itself (site, project, token, statuses) is configured on the worker.
  */
@@ -8,7 +8,7 @@
 export const DA_ADMIN = 'https://admin.da.live';
 export const AEM_API = 'https://api.aem.live';
 
-export const KEYS = ['worker-url', 'due-days', 'require-approval'];
+export const KEYS = ['worker-url', 'docs-url', 'due-days', 'require-approval'];
 
 export const DEFAULT_TYPES = [
   {
@@ -68,6 +68,7 @@ export function parseConfig(json) {
   })).filter((t) => t.name);
   return {
     workerUrl: settings['worker-url'] || '',
+    docsUrl: /^https:\/\//i.test(settings['docs-url'] || '') ? settings['docs-url'] : '',
     requireApproval: /^(true|yes|1|on)$/i.test(settings['require-approval'] || ''),
     dueDays,
     types: types.length
@@ -77,8 +78,17 @@ export function parseConfig(json) {
   };
 }
 
-/** Lets ?worker-url=… override the sheet while testing. */
-export function withQuery(config, search) {
+export const isLocalHost = (host) => /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(String(host || ''));
+
+/** Origins allowed to post a fresh IMS token: da.live (EW) and a local da.live for development. */
+export const isEditorOrigin = (origin) => /^(https:\/\/([a-z0-9-]+\.)*da\.live|http:\/\/localhost(:\d+)?)$/.test(String(origin || ''));
+
+/**
+ * Lets ?worker-url=… override the sheet while testing on localhost only: the screens send
+ * the author's IMS token to the worker, so a link must not choose it.
+ */
+export function withQuery(config, search, host = '') {
+  if (!isLocalHost(host)) return config;
   const params = new URLSearchParams(search);
   const url = params.get('worker-url');
   return url ? { ...config, workerUrl: url } : config;

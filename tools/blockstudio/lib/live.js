@@ -78,3 +78,6 @@ export function previewUrl(src, pageUrl) {
     return src;
   }
 }
+
+/** Origins allowed to post a fresh IMS token: da.live (EW) and a local da.live for development. */
+export const isEditorOrigin = (origin) => /^(https:\/\/([a-z0-9-]+\.)*da\.live|http:\/\/localhost(:\d+)?)$/.test(String(origin || ''));

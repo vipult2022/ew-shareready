@@ -5,7 +5,9 @@ import { DOMParser } from 'linkedom';
 import { compare } from '../lib/page.js';
 import { headMetaUnits, crossComparable } from '../lib/blocks.js';
 import { locate, quotes } from '../lib/comments.js';
-import { parseConfig, splitList, dueDate } from '../lib/config.js';
+import {
+  parseConfig, splitList, dueDate, withQuery,
+} from '../lib/config.js';
 import { createApi, createDemoApi, workerBase } from '../lib/api.js';
 import { createPayload, resubmitPayload } from '../lib/requests.js';
 import { adfToText } from '../lib/adf.js';
@@ -43,6 +45,21 @@ test('compare: since live, and since the last review via its snapshot', async ()
   assert.equal(second.sinceReview[0].location, 'Top of page');
   const unpublished = compare({ preview: live, live: null }, null, DOMParser);
   assert.equal(unpublished.firstVersion, true);
+});
+
+test('withQuery: ?worker-url only overrides the sheet on localhost', () => {
+  const config = { workerUrl: 'https://good.example' };
+  const attack = '?worker-url=https://evil.example';
+  assert.equal(withQuery(config, attack, 'main--site--org.aem.page').workerUrl, 'https://good.example');
+  assert.equal(withQuery(config, attack).workerUrl, 'https://good.example');
+  assert.equal(withQuery(config, '?worker-url=http://localhost:8787', 'localhost').workerUrl, 'http://localhost:8787');
+});
+
+test('parseConfig: docs-url is https or empty', () => {
+  const docs = (value) => parseConfig({ reviewloop: { data: [{ key: 'docs-url', value }] } }).docsUrl;
+  assert.equal(docs('https://wiki.example/reviewloop'), 'https://wiki.example/reviewloop');
+  assert.equal(docs('http://wiki.example/insecure'), '');
+  assert.equal(parseConfig({}).docsUrl, '');
 });
 
 test('parseConfig: settings, custom review types and safe defaults', () => {

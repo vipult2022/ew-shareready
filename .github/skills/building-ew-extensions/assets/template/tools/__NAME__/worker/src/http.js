@@ -10,6 +10,7 @@ const NAME = /^[a-z0-9][a-z0-9-]{0,62}$/i;
 const PATH = /^(\/[a-zA-Z0-9][a-zA-Z0-9._-]*)+$|^\/$/;
 const AUTH_TTL = 5 * 60 * 1000;
 const RATE_LIMIT = 60;
+const NO_WRITE = 'You can read this page but not edit it, so you cannot do this.';
 const MAX_BODY = 200 * 1024;
 
 export const DEFAULT_ORIGINS = [
@@ -136,11 +137,18 @@ function rateLimit(key, now) {
   if (entry.count > RATE_LIMIT) throw new HttpError(429, 'Too many requests. Try again in a minute.');
 }
 
+/** Whether DA's X-da-actions header ("/org/site/page.html=read,write") grants write. */
+export function canWrite(actions) {
+  const granted = String(actions || '').split('=').pop();
+  return granted.split(',').map((a) => a.trim()).includes('write');
+}
+
 /**
  * Confirms the caller's Adobe IMS token can read the page through the DA source API (or the
- * newer AEM source API). Cached for five minutes per token and page.
+ * newer AEM source API), and with { write: true } that it can also edit it (from the
+ * X-da-actions header DA sends with every answer). Cached for five minutes per token and page.
  */
-export async function authorize(request, page, env, now = Date.now()) {
+export async function authorize(request, page, env, now = Date.now(), { write = false } = {}) {
   const header = request.headers.get('Authorization') || '';
   const token = header.match(/^Bearer\s+(\S+)$/i)?.[1];
   if (!token) throw new HttpError(401, 'Sign in to Experience Workspace and try again.');
@@ -148,7 +156,11 @@ export async function authorize(request, page, env, now = Date.now()) {
   const tokenKey = await sha256(token);
   rateLimit(tokenKey, now);
   const key = `${tokenKey}|${page.org}/${page.site}${page.path}`;
-  if (authCache.get(key) > now) return { token, tokenKey };
+  const cached = authCache.get(key);
+  if (cached?.until > now) {
+    if (write && !cached.write) throw new HttpError(403, NO_WRITE);
+    return { token, tokenKey };
+  }
   const doc = `${page.path}.html`;
   const urls = [
     `${DA_ADMIN}/source/${page.org}/${page.site}${doc}`,
@@ -167,6 +179,8 @@ export async function authorize(request, page, env, now = Date.now()) {
   if (resp.status === 403) throw new HttpError(403, 'You do not have access to this page.');
   if (resp.status === 404) throw new HttpError(404, 'This page was not found in Document Authoring.');
   if (!resp.ok) throw new HttpError(502, `Document Authoring answered ${resp.status}.`);
-  remember(authCache, key, now + AUTH_TTL);
+  const writable = canWrite(resp.headers.get('X-da-actions'));
+  remember(authCache, key, { until: now + AUTH_TTL, write: writable });
+  if (write && !writable) throw new HttpError(403, NO_WRITE);
   return { token, tokenKey };
 }

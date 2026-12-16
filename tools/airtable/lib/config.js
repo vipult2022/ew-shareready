@@ -1,11 +1,14 @@
 /**
  * Site settings from the DA config (da.live/config#/{org}/{site}):
  *
- *   airtable           key | value: worker-url, locale, time-zone, link-text, image-folder,
- *                      max-records, allow-browse
+ *   airtable           key | value: worker-url, docs-url, locale, time-zone, link-text,
+ *                      image-folder, max-records, allow-browse
  *   airtable-sources   title | base | table | view | fields | format | block | labels | header
  *
- * Any setting can also be given in the plugin URL, e.g. airtable.html?worker-url=https://…
+ * Any setting can also be given in the plugin URL, e.g. airtable.html?image-folder=…
+ * except docs-url (sheet only) and worker-url, which the URL may set only when the panel
+ * runs on localhost: the panel sends the author's IMS token to the worker, so a link must
+ * not choose it.
  */
 
 import { BASE_ID } from './airtable.js';
@@ -14,7 +17,7 @@ import { FORMATS } from './format.js';
 export const DA_ADMIN = 'https://admin.da.live';
 export const AEM_API = 'https://api.aem.live';
 export const SETTINGS = [
-  'worker-url', 'locale', 'time-zone', 'link-text', 'image-folder', 'max-records', 'allow-browse',
+  'worker-url', 'docs-url', 'locale', 'time-zone', 'link-text', 'image-folder', 'max-records', 'allow-browse',
 ];
 
 export const DEFAULTS = {
@@ -39,7 +42,12 @@ function pick(row, name) {
 
 const yes = (value, fallback) => (value ? /^(y|yes|true|on|1)$/i.test(value) : fallback);
 
-export function parseSettings(json, search = '') {
+export const isLocalHost = (host) => /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(String(host || ''));
+
+/** Origins allowed to post a fresh IMS token: da.live (EW) and a local da.live for development. */
+export const isEditorOrigin = (origin) => /^(https:\/\/([a-z0-9-]+\.)*da\.live|http:\/\/localhost(:\d+)?)$/.test(String(origin || ''));
+
+export function parseSettings(json, search = '', host = '') {
   const out = { ...DEFAULTS };
   sheet(json, 'airtable').forEach((row) => {
     const key = pick(row, 'key').toLowerCase();
@@ -48,12 +56,14 @@ export function parseSettings(json, search = '') {
   });
   const params = new URLSearchParams(search);
   SETTINGS.forEach((key) => {
+    if (key === 'docs-url' || (key === 'worker-url' && !isLocalHost(host))) return;
     if (params.get(key)) out[key] = params.get(key);
   });
   const worker = out['worker-url'];
   if (worker && /^(https:\/\/|http:\/\/localhost(:\d+)?(\/|$))/.test(worker)) {
     out['worker-url'] = worker.replace(/\/+$/, '');
   } else delete out['worker-url'];
+  if (!/^https:\/\//i.test(out['docs-url'] || '')) delete out['docs-url'];
   return out;
 }
 

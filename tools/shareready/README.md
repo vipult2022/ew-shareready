@@ -27,7 +27,7 @@ https://github.com/user-attachments/assets/35ef827e-7cf5-47ca-b465-31658d1b803e
 
 ![The Publish & Share dialog after a run: published, Facebook refreshed, IndexNow accepted and a Slack card posted](docs/publish-share.png)
 
-- **Try it now, no setup:** [panel demo](https://main--ew-shareready--vipult2022.aem.live/tools/shareready.html?demo) · [Publish & Share demo](https://main--ew-shareready--vipult2022.aem.live/tools/shareready/publish.html?demo)
+- **Try it now, no setup:** [demo with sample data](#try-it) (evaluation only, no sign-in)
 - **Third parties:** Google, LinkedIn, Facebook (Meta Graph API), X, WhatsApp, Slack (incoming webhook), Microsoft Teams, IndexNow (Bing, Yandex and others)
 - **Cost:** free. The panel needs nothing. Publish & Share uses free tiers of Cloudflare Workers, Slack and Meta for Developers.
 
@@ -139,48 +139,52 @@ Two demos run on sample Northwind Bank pages (a fictional brand). They don't nee
 | [Panel demo](https://main--ew-shareready--vipult2022.aem.live/tools/shareready.html?demo) | Pick **Spring Savings (needs work)**, click **Fix 4 fields**, review, then **Insert Metadata block**. Compare with **Everyday Checking (ready)**. |
 | [Publish & Share demo](https://main--ew-shareready--vipult2022.aem.live/tools/shareready/publish.html?demo) | Click **Publish & share** to step through a simulated run. It makes no network calls to Meta, IndexNow or Slack. |
 
-The demo site itself:
-
-- Preview: https://main--ew-shareready--vipult2022.aem.page/
-- Live: https://main--ew-shareready--vipult2022.aem.live/
-
 ## Install
 
-This takes about five minutes and needs no code. You need an Edge Delivery Services site authored in Document Authoring (da.live) with Experience Workspace, and permission to edit the site config.
+This takes about ten minutes. You need an Edge Delivery Services site authored in Document Authoring (da.live) with Experience Workspace, and permission to edit the site config.
 
-### Option A: use the hosted copy
+### Option A: host your own copy (recommended)
 
-Open your site config at `https://da.live/config#/{org}/{site}/` and add the following rows. If the `library` or `prepare` sheet doesn't exist yet, add it with the **+** button next to the sheet tabs.
-
-**`library` sheet:** adds the ShareReady panel to the Extensions menu.
-
-| title | path | icon | experience |
-| --- | --- | --- | --- |
-| ShareReady | `https://main--ew-shareready--vipult2022.aem.live/tools/shareready.html` | `https://main--ew-shareready--vipult2022.aem.live/tools/shareready/icon.svg` | `inline` |
-
-**`prepare` sheet:** adds Publish & Share to the Prepare menu.
-
-| title | path | icon | experience |
-| --- | --- | --- | --- |
-| Publish & Share | `https://main--ew-shareready--vipult2022.aem.live/tools/shareready/publish.html` | `https://main--ew-shareready--vipult2022.aem.live/tools/shareready/icon.svg` | `fullsize-dialog` |
-
-Save the config and reload EW. Open any page, choose **Extensions → ShareReady**, and the panel appears next to the page.
-
-The hosted copy runs entirely in your browser. It calls only Adobe's APIs, using your own sign-in, and your site's public `query-index.json`. Nothing is sent to a ShareReady server.
-
-> [!NOTE]
-> Publish & Share works straight away for **publishing**. The Facebook, IndexNow and Slack steps need [your own worker](#set-up-the-worker), because the secrets for those services must belong to you.
-
-### Option B: host your own copy
-
-To pin a version or change the code, copy these into your own site's repository:
+The panel and dialog work with your authors' Adobe sign-in (their IMS token), so run them from code your organisation controls and reviews. Copy these into your site's repository:
 
 ```text
 tools/shareready.html
 tools/shareready/
 ```
 
-Then use your own site's URLs in the `library` and `prepare` rows (for example `https://main--{site}--{org}.aem.live/tools/shareready.html`). The files are plain JavaScript, HTML and CSS with no build step and no dependencies.
+The files are plain JavaScript, HTML and CSS with no build step and no dependencies. Add `tools/shareready/docs/*` to `.hlxignore` so it isn't served.
+
+Then open your site config at `https://da.live/config#/{org}/{site}/` and add the following rows. If the `library` or `prepare` sheet doesn't exist yet, add it with the **+** button next to the sheet tabs.
+
+**`library` sheet:** adds the ShareReady panel to the Extensions menu.
+
+| title | path | icon | experience |
+| --- | --- | --- | --- |
+| ShareReady | `https://main--{site}--{org}.aem.live/tools/shareready.html` | `https://main--{site}--{org}.aem.live/tools/shareready/icon.svg` | `inline` |
+
+**`prepare` sheet:** adds Publish & Share to the Prepare menu.
+
+| title | path | icon | experience |
+| --- | --- | --- | --- |
+| Publish & Share | `https://main--{site}--{org}.aem.live/tools/shareready/publish.html` | `https://main--{site}--{org}.aem.live/tools/shareready/icon.svg` | `fullsize-dialog` |
+
+Save the config and reload EW. Open any page, choose **Extensions → ShareReady**, and the panel appears next to the page.
+
+The panel runs entirely in your browser. It calls only Adobe's APIs, using your own sign-in, and your site's public `query-index.json`. Nothing is sent to a ShareReady server.
+
+> [!NOTE]
+> Publish & Share works straight away for **publishing**. The Facebook, IndexNow and Slack steps need [your own worker](#set-up-the-worker), because the secrets for those services must belong to you.
+
+### Option B: try the demo copy (evaluation only)
+
+To try it on a test site before hosting it, point the rows at the demo copy instead. It is served from the author's demo site, can change without notice and receives the IMS token of whoever opens it, so don't use it with real authors or content.
+
+| title | path | icon | experience |
+| --- | --- | --- | --- |
+| ShareReady | `https://main--ew-shareready--vipult2022.aem.live/tools/shareready.html` | `https://main--ew-shareready--vipult2022.aem.live/tools/shareready/icon.svg` | `inline` |
+| Publish & Share | `https://main--ew-shareready--vipult2022.aem.live/tools/shareready/publish.html` | `https://main--ew-shareready--vipult2022.aem.live/tools/shareready/icon.svg` | `fullsize-dialog` |
+
+The first row goes in the `library` sheet, the second in the `prepare` sheet.
 
 ### Optional: enable the duplicate check
 
@@ -206,13 +210,13 @@ indices:
         value: attribute(el, "content")
 ```
 
-When you use the hosted copy (Option A), the panel reads your index from another origin, so allow it with a [custom header](https://www.aem.live/docs/custom-headers):
+When you host your own copy (Option A), the index is on the same origin and needs no header. When you try the demo copy (Option B), the panel reads your index from another origin, so allow it with a [custom header](https://www.aem.live/docs/custom-headers):
 
 | URL | Key | Value |
 | --- | --- | --- |
 | `/query-index.json` | `access-control-allow-origin` | `*` |
 
-When you host your own copy (Option B), the index is on the same origin and needs no header. See [Indexing](https://www.aem.live/developer/indexing) for more.
+See [Indexing](https://www.aem.live/developer/indexing) for more.
 
 ## Configuration
 
@@ -225,12 +229,13 @@ Every setting is optional. Add a sheet named **`shareready`** to your site confi
 | `host` | `main--{site}--{org}.aem.live` | Public host for share links and checks, e.g. `www.example.com` once you have a production domain |
 | `query-index` | `/query-index.json` | Path to the index used by the duplicate check |
 | `worker-url` | none | Your worker URL, e.g. `https://shareready.example.workers.dev`. Turns on the Facebook, IndexNow and Slack steps. |
+| `docs-url` | none | Where the panel's Help and "Set up the worker" links go, e.g. your team's guide (https only). Without it the links are hidden. |
 | `slack-channel` | The worker's `SLACK_CHANNEL` | Channel name shown in the dialog |
 | `utm-source` | The platform (`linkedin`, `facebook`, `x`, `whatsapp`, `slack`) | Overrides `utm_source` for the Slack card |
 | `utm-medium` | `social` | `utm_medium` on every share link |
 | `utm-campaign` | The page's last path segment, e.g. `spring-savings` | `utm_campaign` on every share link |
 
-The demo site uses:
+For example:
 
 | key | value |
 | --- | --- |
@@ -238,7 +243,7 @@ The demo site uses:
 | x-handle | @northwindbank |
 | slack-channel | #campaigns |
 | utm-medium | social |
-| worker-url | https://shareready.vipult2022.workers.dev |
+| worker-url | https://shareready.example.workers.dev |
 
 ## Set up the worker
 
@@ -433,7 +438,7 @@ npx -y @adobe/aem-cli up
 
 - **Locally:** open http://localhost:3000/tools/shareready.html?demo and http://localhost:3000/tools/shareready/publish.html?demo.
 - **Inside EW:** add `?ref=local` to the EW URL to load the extension from `localhost:3000`.
-- **Run the worker locally:** `cd worker && npx wrangler dev`. Then add a `worker-url` query parameter to the dialog URL (every `shareready` key can be overridden this way when testing).
+- **Run the worker locally:** `cd worker && npx wrangler dev`. Then open the dialog from `localhost:3000` (`aem up`) and add `?worker-url=http://localhost:8787`. Every `shareready` key except `docs-url` can be overridden in the URL when testing, but `worker-url` only on `localhost`: the dialog sends the author's IMS token to the worker, so a link must not choose it.
 
 This repository is also the demo site. It's based on the [AEM boilerplate](https://github.com/adobe/aem-boilerplate) and its content comes from `https://content.da.live/vipult2022/ew-shareready/`. Files in `.hlxignore` (the worker, tests and docs) aren't served.
 

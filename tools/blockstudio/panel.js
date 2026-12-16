@@ -10,8 +10,6 @@ import { TEXT_ACTIONS, LANGUAGES } from './lib/ai.js';
 import { fieldRule } from './lib/rules.js';
 import { namesKey, fieldLimits, limitsChange } from './lib/naming.js';
 
-const DOCS_URL = 'https://github.com/vipult2022/ew-shareready/tree/main/tools/blockstudio#readme';
-
 /* Fixed icon markup only; page content is never put in through innerHTML unsanitized. */
 const ICONS = {
   mark: '<svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M7 8.5h5M7 12h10M7 15.5h7"/><circle cx="17" cy="8.5" r="1.6" fill="currentColor"/></svg>',
@@ -1445,9 +1443,6 @@ export default function createPanel(root, state, on) {
       case 'unsupported':
         content = messageView('Open this page in Experience Workspace', 'Block Studio reads the page you are editing, and this editor does not share it with extensions. Open the page in Experience Workspace and pick Block Studio from the Library.', [
           h('button', { type: 'button', class: 'bs-btn bs-primary', onclick: () => on.tryDemo() }, 'Try the demo'),
-          h('a', {
-            class: 'bs-link', href: DOCS_URL, target: '_blank', rel: 'noopener',
-          }, 'How to install', icon('out')),
         ]);
         break;
       case 'error':
@@ -1459,8 +1454,8 @@ export default function createPanel(root, state, on) {
       default:
         content = emptyView();
     }
-    fill(ui.body, content, h('footer', { class: 'bs-foot' }, h('span', {}, state.rulesFound ? 'Using this site\'s block-studio rules' : 'Zero-config mode'), h('a', {
-      class: 'bs-link', href: DOCS_URL, target: '_blank', rel: 'noopener',
+    fill(ui.body, content, h('footer', { class: 'bs-foot' }, h('span', {}, state.rulesFound ? 'Using this site\'s block-studio rules' : 'Zero-config mode'), state.docsUrl && h('a', {
+      class: 'bs-link', href: state.docsUrl, target: '_blank', rel: 'noopener',
     }, 'Help')));
     patch();
     restoreFocus(ui.body, focus);

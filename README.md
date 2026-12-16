@@ -11,6 +11,8 @@ Six extensions for [Experience Workspace](https://www.aem.live/docs/ew/) (EW) on
 | **Figma handoff** | Send a design from Figma to the author who builds it: the author opens it next to the page, builds it with the EW assistant using the site's blocks and the exact copy, checks that nothing from the design is missing, and marks it built for the designer to see in Figma. | Figma (plugin) | [tools/figma](tools/figma#readme) | [Panel demo](https://main--ew-shareready--vipult2022.aem.page/tools/figma.html?demo=1) |
 | **Block Studio** | Edit any block as a simple form with no setup: fields, items, block options, variants and icons are detected automatically, checks run as you type, and the EW assistant can shorten, rewrite, translate or fill the whole block from a one-line brief. | GitHub (site icons) | [tools/blockstudio](tools/blockstudio#readme) | [Panel demo](https://main--ew-shareready--vipult2022.aem.page/tools/blockstudio.html?demo=1) |
 
+The **Try it** demos use sample data and need no sign-in. To use an extension on your own site, host your own copy as each README's Install section describes; the demo copies are for evaluation only.
+
 All are plain JavaScript, HTML and CSS with no build step. Each extension is self-contained in its own folder. The five integrations each have an optional or required Cloudflare Worker that keeps third-party secrets out of the browser and checks the author's Adobe sign-in. Block Studio needs no worker.
 
 ## Repository layout

@@ -14,12 +14,14 @@ compatibility_date = "2025-10-01"
 
 [vars]
 # Required. Comma-separated orgs ("my-org") or sites ("my-org/my-site") this worker shares for.
-ALLOWED_ORGS = "vipult2022"
+# Empty means the worker refuses every request with a setup error until you fill it in.
+ALLOWED_ORGS = ""
 # Optional. Extra public hosts to share, e.g. a production domain ("www.example.com").
 # The site's own main--site--org.aem.live and .aem.page hosts are always allowed.
 ALLOWED_HOSTS = ""
-# Public IndexNow key. A file named {key}.txt containing the key must be served at the site root.
-INDEXNOW_KEY = "9ff637071dbd6a45cea0841507f0d2db"
+# Optional. Your public IndexNow key (any 8–128 letters, digits or dashes). A file named
+# {key}.txt containing the key must be served at the site root. Empty turns the step off.
+INDEXNOW_KEY = ""
 # Shown in the dialog and in results ("Posted to #campaigns").
 SLACK_CHANNEL = "#campaigns"
 # Optional. Comma-separated origins allowed to call the worker. Wildcards (*) are allowed.

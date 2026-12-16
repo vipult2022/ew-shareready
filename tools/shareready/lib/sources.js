@@ -8,7 +8,7 @@ const DA_CONTENT = 'content.da.live';
 
 /** Config keys read from the `shareready` sheet (or the plugin URL's query string). */
 export const CONFIG_KEYS = [
-  'host', 'brand', 'x-handle', 'query-index', 'worker-url', 'slack-channel',
+  'host', 'brand', 'x-handle', 'query-index', 'worker-url', 'docs-url', 'slack-channel',
   'utm-source', 'utm-medium', 'utm-campaign',
 ];
 
@@ -44,9 +44,22 @@ export function parseConfig(json) {
 }
 
 /** Config overrides from the plugin URL, e.g. shareready.html?host=www.example.com */
-export function configFromQuery(search) {
+export const isLocalHost = (host) => /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(String(host || ''));
+
+/** Origins allowed to post a fresh IMS token: da.live (EW) and a local da.live for development. */
+export const isEditorOrigin = (origin) => /^(https:\/\/([a-z0-9-]+\.)*da\.live|http:\/\/localhost(:\d+)?)$/.test(String(origin || ''));
+
+/** The admin's help link (`docs-url`), or '' when it is unset or not https. */
+export const docsUrl = (config) => (/^https:\/\//i.test(config?.['docs-url'] || '') ? config['docs-url'] : '');
+
+/**
+ * Settings from the plugin URL, for testing. Not docs-url, and worker-url only on localhost:
+ * the plugin sends the author's IMS token to the worker, so a link must not choose it.
+ */
+export function configFromQuery(search, host = '') {
   const params = new URLSearchParams(search);
   return CONFIG_KEYS.reduce((acc, key) => {
+    if (key === 'docs-url' || (key === 'worker-url' && !isLocalHost(host))) return acc;
     if (params.get(key)) acc[key] = params.get(key);
     return acc;
   }, {});

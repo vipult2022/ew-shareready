@@ -1,12 +1,10 @@
-// eslint-disable-next-line import/no-unresolved
-import DA_SDK from 'https://da.live/nx/utils/sdk.js';
 import { h, clear } from './lib/dom.js';
 import { parseHtml, extractPage, pagePathname } from './lib/extract.js';
 import { runChecks, platformIssues } from './lib/checks.js';
 import { renderPreview } from './lib/previews.js';
 import {
-  createFetcher, fetchSource, loadConfig, configFromQuery, loadBulk, bulkFor, findSiteIndex,
-  loadImageInfo, siteOrigins,
+  createFetcher, fetchSource, loadConfig, configFromQuery, docsUrl, loadBulk, bulkFor,
+  findSiteIndex, loadImageInfo, siteOrigins, isEditorOrigin,
 } from './lib/sources.js';
 import {
   docPath, webPath, getStatus, describeStatus, publishPage, withUtm, utmFor, campaignFor,
@@ -20,9 +18,8 @@ import {
 } from './lib/demo.js';
 
 const params = new URLSearchParams(window.location.search);
+const SDK_URL = 'https://da.live/nx/utils/sdk.js';
 const SDK_TIMEOUT = 4000;
-const REPO_URL = 'https://github.com/vipult2022/ew-shareready';
-const WORKER_DOCS = `${REPO_URL}#set-up-the-worker`;
 const PUBLISH_SETTLE = 1500;
 
 const PREVIEWS = [
@@ -58,7 +55,7 @@ const state = {
   sdk: null,
   context: null,
   fetcher: createFetcher(null),
-  config: configFromQuery(window.location.search),
+  config: configFromQuery(window.location.search, window.location.hostname),
   bulk: {},
   index: null,
   images: new Map(),
@@ -275,6 +272,7 @@ function topIssues() {
 function renderPreviewColumn() {
   const col = els.preview;
   clear(col);
+  els.grid.classList.toggle('sr-pub-loading', !state.result && !state.error);
   if (state.error) {
     const tips = {
       401: 'Your sign-in may have expired. Reload Experience Workspace and try again.',
@@ -401,7 +399,7 @@ function workerNotice() {
     'div',
     { class: 'sr-pub-notice' },
     h('p', {}, text),
-    h('a', { href: WORKER_DOCS, target: '_blank', rel: 'noopener' }, 'Set up the worker (about 10 minutes)'),
+    docsUrl(state.config) && h('a', { href: docsUrl(state.config), target: '_blank', rel: 'noopener' }, 'Set up the worker (about 10 minutes)'),
   );
 }
 
@@ -751,12 +749,14 @@ async function startLive(sdk) {
   };
   state.fetcher.setToken(sdk.token);
   window.addEventListener('message', (e) => {
-    if (e.source === window.parent && e.data?.token) state.fetcher.setToken(e.data.token);
+    if (e.source !== window.parent || !isEditorOrigin(e.origin)) return;
+    if (e.data?.token) state.fetcher.setToken(e.data.token);
   });
   render();
 
   const settings = loadConfig(state.fetcher, state.context).then((config) => {
-    state.config = { ...config, ...configFromQuery(window.location.search) };
+    const query = configFromQuery(window.location.search, window.location.hostname);
+    state.config = { ...config, ...query };
     renderSteps();
   });
   const bulk = loadBulk(state.fetcher, state.context).then((json) => {
@@ -771,7 +771,7 @@ async function startLive(sdk) {
   ]);
 }
 
-async function loadDemo(name) {
+async function loadDemo(name, ready) {
   state.demo = name in DEMO_PAGES ? name : 'everyday-checking';
   state.run = null;
   state.nextStatus = null;
@@ -782,7 +782,9 @@ async function loadDemo(name) {
   els.preview.scrollTop = 0;
   els.steps.scrollTop = 0;
   const resp = await fetch(demoUrl(state.demo));
-  await analyze(await resp.text(), {
+  const html = await resp.text();
+  await ready;
+  await analyze(html, {
     path: DEMO_PAGES[state.demo].path,
     host: DEMO_HOST,
     assetBase: window.location.origin,
@@ -797,7 +799,7 @@ async function loadDemo(name) {
   render();
 }
 
-async function startDemo() {
+function setDemoMode() {
   state.mode = 'demo';
   state.config = { brand: DEMO_BRAND, 'slack-channel': '#campaigns', ...state.config };
   state.worker = {
@@ -806,13 +808,26 @@ async function startDemo() {
       facebook: true, indexnow: true, slack: true, slackChannel: '#campaigns',
     },
   };
-  try {
-    const resp = await fetch(demoIndexUrl());
-    state.index = resp.ok ? await resp.json() : null;
-  } catch {
-    state.index = null;
-  }
-  await loadDemo(state.demo);
+}
+
+async function startDemo() {
+  // The sample index and page load in parallel.
+  const index = fetch(demoIndexUrl())
+    .then((resp) => (resp.ok ? resp.json() : null))
+    .catch(() => null)
+    .then((value) => { state.index = value; });
+  await loadDemo(state.demo, index);
+}
+
+/**
+ * The page loads the SDK in its own script tag, so it hears EW's handshake before `load`.
+ * Importing the same URL here returns that instance without holding up the demo.
+ */
+function loadSdk() {
+  // eslint-disable-next-line import/no-unresolved
+  const sdk = import(SDK_URL).then((m) => m.default).catch(() => null);
+  const timeout = new Promise((resolve) => { setTimeout(() => resolve(null), SDK_TIMEOUT); });
+  return Promise.race([sdk, timeout]);
 }
 
 async function init() {
@@ -821,22 +836,24 @@ async function init() {
   els.preview = h('section', { class: 'sr-pub-preview', 'aria-label': 'How the page will look' });
   els.steps = h('section', { class: 'sr-pub-panel', 'aria-label': 'Publish and share' });
   els.toast = h('div', { class: 'sr-toast', role: 'status', 'aria-live': 'polite' });
-  root.append(els.banner, h('div', { class: 'sr-pub-grid' }, els.preview, els.steps), els.toast);
+  els.grid = h('div', { class: 'sr-pub-grid sr-pub-loading' }, els.preview, els.steps);
+  root.append(els.banner, els.grid, els.toast);
   els.preview.append(h('div', { class: 'sr-state' }, h('span', { class: 'sr-loader', role: 'status', 'aria-label': 'Loading' })));
   window.addEventListener('resize', () => fitFrames(els.preview));
 
   const embedded = window.parent !== window && !params.has('demo');
-  const sdk = embedded
-    ? await Promise.race([
-      DA_SDK,
-      new Promise((resolve) => { setTimeout(() => resolve(null), SDK_TIMEOUT); }),
-    ])
-    : null;
+  // Outside EW the demo is known up front, so the first paint already has its layout.
+  if (!embedded) {
+    setDemoMode();
+    render();
+  }
+  const sdk = embedded ? await loadSdk() : null;
   if (sdk?.context?.org) {
     await startLive(sdk);
-  } else {
-    await startDemo();
+    return;
   }
+  if (embedded) setDemoMode();
+  await startDemo();
 }
 
 Object.assign(view, { preview: renderPreviewColumn, steps: renderSteps });

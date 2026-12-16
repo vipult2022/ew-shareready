@@ -1,6 +1,8 @@
 // eslint-disable-next-line import/no-unresolved
 import DA_SDK from 'https://da.live/nx/utils/sdk.js';
-import { parseSettings, parseSources, loadSiteConfig } from './lib/config.js';
+import {
+  parseSettings, parseSources, loadSiteConfig, isEditorOrigin,
+} from './lib/config.js';
 import {
   tokenConnection, workerConnection, demoConnection, savedToken, saveToken, TOKEN_PATTERN,
 } from './lib/connection.js';
@@ -20,7 +22,7 @@ const state = {
   sdk: null,
   context: null,
   ims: '',
-  settings: parseSettings(null, window.location.search),
+  settings: parseSettings(null, window.location.search, window.location.hostname),
   sources: [],
   conn: null,
   view: 'loading',
@@ -233,7 +235,8 @@ async function startLive(sdk) {
   state.ims = sdk.token;
   state.mode = sdk.capabilities?.liveDocument === 1 ? 'ew' : 'da';
   window.addEventListener('message', (e) => {
-    if (e.source === window.parent && e.data?.token) state.ims = e.data.token;
+    if (e.source !== window.parent || !isEditorOrigin(e.origin)) return;
+    if (e.data?.token) state.ims = e.data.token;
   });
   if (state.mode === 'ew') {
     try {
@@ -246,7 +249,7 @@ async function startLive(sdk) {
     }
   }
   const json = await loadSiteConfig(sdk.token, state.context);
-  state.settings = parseSettings(json, window.location.search);
+  state.settings = parseSettings(json, window.location.search, window.location.hostname);
   state.sources = parseSources(json);
   startConnection();
 }

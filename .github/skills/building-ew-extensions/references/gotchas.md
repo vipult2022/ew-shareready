@@ -17,6 +17,9 @@ Search this file for the symptom you see.
 |---|---|---|
 | Panel stuck on "Loading…" in EW | SDK imported late or dynamically, so it missed the one-time `init` | Use a static `import DA_SDK` at the top of the entry module |
 | Panel hangs forever in a normal tab | `DA_SDK` never resolves outside EW | `Promise.race` with a 4 s timeout, then demo |
+| Demo paints late; poor Lighthouse score | Static SDK import blocks the module until `sdk.js` downloads | Async module `<script>` for the SDK in the HTML plus `import(SDK_URL)` (never the dynamic import alone) |
+| A reviewer flags a token leak | A `?worker-url=` param overrode the config, and the IMS token went there | `worker-url` from site config only; the URL may override it on localhost only |
+| A reviewer flags the token listener | Only `e.source` was checked; any page that frames the panel is its parent | Also require `isEditorOrigin(e.origin)` |
 | `context.repo` undefined | Some hosts send `site` | `context.repo \|\| context.site` |
 | Requests start failing with 401 after a while | IMS token expired; you cached the string | Update from `message` events from `window.parent`; read the token at call time |
 | `subscribeChatTurnCompleted` throws | Host lacks the capability | Check `capabilities.chatTurnCompleted === 1` first |
@@ -75,6 +78,8 @@ Search this file for the symptom you see.
 | CORS error from a Figma plugin | Plugin UI origin is `null` | `*` CORS on plugin routes only, plus a team key |
 | CORS error from EW | Origin not in the allow-list, or a missing preflight | Defaults plus `ALLOWED_ORIGINS`; handle `OPTIONS` |
 | Worker serves anyone | Empty allow-list treated as "all" | Empty `ALLOWED_ORGS` means a setup error (500, `code: 'setup'`) |
+| A read-only author can change data through the worker | Mutating route checked read access only | Require `write` in `X-da-actions`; cache the flag with the auth result |
+| Worker stops serving your org after a deploy | `wrangler deploy` replaced live vars with the committed empty `ALLOWED_ORGS` | `npx wrangler deploy --var ALLOWED_ORGS:my-org` |
 | IndexNow 429 | Shared Cloudflare egress | Try the next endpoint |
 | Figma REST 429 | Plan or seat limits | Explain; use the plugin handoff route |
 | Notion "no pages" | Pages not shared with the integration | Setup screen explains ••• → Connections |
@@ -97,5 +102,10 @@ Search this file for the symptom you see.
 |---|---|---|
 | Test, worker or docs files are publicly served | Every committed file is served | `.hlxignore` entries |
 | Lint fails on CSS keywords | Stylelint wants lowercase (`blinkmacsystemfont`) | Follow the rule |
+| `node --test tools/x/test/` fails on Node 24 | Node 24 no longer accepts a bare folder | `node --test tools/x/test/*.test.js` (quote the glob in package.json) |
+| CLS 0.5–0.9 on the demo page | Summary, tabs or demo bar inserted after load; `:empty { display: none }` slots | Skeleton of the final layout from the first paint (ui-patterns.md) |
+| Form jumps down on a phone-width layout | The preview above it loaded late | Hide the lower pane while loading under the breakpoint |
+| PSI API returns 429 | Shared quota | Run `npx lighthouse@12` locally (testing-and-debugging.md) |
+| Reviewer asks to clear personal defaults | Committed your org, docs site or demo links | Empty `ALLOWED_ORGS`; generic `{site}`/`{org}` placeholders; mark demo links evaluation-only |
 | PR rejected | No branch preview link | Add `https://{branch}--{site}--{org}.aem.page/{path}` |
 | Branch code not updated | Code Sync lag, or the AEM Code Sync app isn't installed | Wait or reinstall; check `https://{branch}--…aem.page/tools/{name}.html` |
