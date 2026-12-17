@@ -3,11 +3,14 @@
  *  - the `block-studio` sheet in the site config: limits, required fields and hints,
  *    item names, variants and icons, per block;
  *  - the "Blocks" library row (the same one Block Inspector uses): its `options`
- *    sheet defines block options and its block pages give variants and field names.
+ *    sheet defines block options and its block pages give variants and field names;
+ *  - the "Icons" library row: the site's icon list for the icon picker.
  */
 
 import { exampleFields, optionKey, toClass } from './model.js';
-import { parseHtml, blockElements, classesOf } from './live.js';
+import {
+  parseHtml, blockElements, classesOf, cleanBlock,
+} from './live.js';
 
 export const DA_ADMIN = 'https://admin.da.live';
 const DA_HOSTS = /^https:\/\/(admin|content)\.da\.live\//;
@@ -265,14 +268,38 @@ export function parseItemFields(rows) {
   return map;
 }
 
-/** The "Blocks" row of the `library` sheet, resolved to absolute index URLs. */
-export function blocksLibraryUrls(libraryRows, { org, site, ref = 'main' }) {
-  const row = (libraryRows || []).map(lower).find((entry) => entry.title?.toLowerCase() === 'blocks'
+const siteBase = ({ org, site, ref = 'main' }) => `https://${ref === 'local' ? 'main' : ref}--${site}--${org}.aem.live`;
+const libraryName = (title) => String(title || '').trim().toLowerCase().replaceAll(' ', '-');
+
+/** A row of the `library` sheet, by name as EW names it ("blocks"), resolved to absolute URLs. */
+export function libraryUrls(libraryRows, name, context) {
+  const { ref = 'main' } = context;
+  const row = (libraryRows || []).map(lower).find((entry) => libraryName(entry.title) === name
     && (!entry.ref || entry.ref === 'main' || entry.ref === ref));
   if (!row?.path) return [];
-  const branch = ref === 'local' ? 'main' : ref;
-  return list(row.path).map((path) => (path.startsWith('/')
-    ? `https://${branch}--${site}--${org}.aem.live${path}` : path));
+  return list(row.path).map((path) => (path.startsWith('/') ? `${siteBase(context)}${path}` : path));
+}
+
+/** The "Blocks" row of the `library` sheet, resolved to absolute index URLs. */
+export const blocksLibraryUrls = (libraryRows, context) => libraryUrls(libraryRows, 'blocks', context);
+
+/**
+ * EW's Icons library sheet (`key | value | icon`): the site's own icon list, with each
+ * icon's SVG. → [{ name, url }]. Rows without a usable key are skipped.
+ */
+export function parseLibraryIcons(rows, context) {
+  const seen = new Set();
+  return (rows || []).map(lower).reduce((acc, row) => {
+    const name = toClass(row.key);
+    if (!name || seen.has(name)) return acc;
+    seen.add(name);
+    const icon = String(row.icon || '');
+    let url = '';
+    if (/^https:\/\//.test(icon)) url = icon;
+    else if (icon.startsWith('/')) url = `${siteBase(context)}${icon}`;
+    acc.push({ name, url });
+    return acc;
+  }, []);
 }
 
 function firstSheet(json) {
@@ -305,8 +332,9 @@ export async function loadSiteSettings(fetcher, context, fetchImpl = fetcher) {
   const rules = [...sheetRows(orgJson, 'block-studio'), ...sheetRows(siteJson, 'block-studio')];
   const library = [...sheetRows(siteJson, 'library'), ...sheetRows(orgJson, 'library')];
   const indexUrls = blocksLibraryUrls(library, context);
-  const indexes = (await Promise.all(indexUrls.map((url) => getJson(fetchImpl, url))))
-    .filter(Boolean);
+  const iconUrls = libraryUrls(library, 'icons', context);
+  const [indexes, iconSheets] = await Promise.all([indexUrls, iconUrls].map(async (urls) => (
+    await Promise.all(urls.map((url) => getJson(fetchImpl, url)))).filter(Boolean)));
   const optionRows = indexes.flatMap((json) => json.options?.data || []);
   return {
     rules: parseRules(rules),
@@ -315,6 +343,9 @@ export async function loadSiteSettings(fetcher, context, fetchImpl = fetcher) {
     multiBlocks: parseMultiBlocks(indexes.flatMap((json) => json.editor?.data || [])),
     libraryBlocks: indexes.flatMap(firstSheet).map(lower).filter((row) => row.name && row.path),
     libraryIndex: indexUrls[0] || '',
+    // null when the site has no Icons library, so the panel can fall back to other sources.
+    libraryIcons: iconUrls.length
+      ? parseLibraryIcons(iconSheets.flatMap(firstSheet), context) : null,
     loaded: !!siteJson,
   };
 }
@@ -392,6 +423,8 @@ function exampleMeta(el) {
  * heading and `library-metadata` description. `examples` are the field names each
  * example's `library-metadata` `fields` table gives and the limits its `field-rules`
  * table sets, as [{id, fields, rules}] (`id` is the sorted classes, '' for the default).
+ * `samples` are the first example of each variant, to add to a page: [{id, html, url}],
+ * where `url` is the library page, for its relative image paths.
  * @param {object} [opts]
  * @param {typeof DOMParser} [opts.Parser]
  * @param {object} [opts.hints] the block's parse hints, so options are told apart the same way
@@ -403,6 +436,7 @@ export async function libraryBlock(libraryBlocks, name, fetchImpl = fetch, opts 
     || toClass(row.name).replace(/s$/, '') === key.replace(/s$/, ''));
   const found = new Map();
   const examples = [];
+  const samples = new Map();
   await Promise.all(entries.map(async (entry) => {
     try {
       const url = /\.(aem|hlx)\.(page|live)\//.test(entry.path) ? `${entry.path.replace(/\.html$/, '')}.plain.html` : entry.path;
@@ -418,6 +452,9 @@ export async function libraryBlock(libraryBlocks, name, fetchImpl = fetch, opts 
         // The same classes in another order are the same variant.
         const id = [...variants].sort().join(' ');
         const meta = exampleMeta(el);
+        if (!samples.has(id)) {
+          samples.set(id, { id, html: cleanBlock(el).outerHTML, url: resp.url || url });
+        }
         if (meta.fields?.length || meta.rules?.length) {
           examples.push({
             id,
@@ -439,7 +476,7 @@ export async function libraryBlock(libraryBlocks, name, fetchImpl = fetch, opts 
       // A missing example page only means fewer suggestions.
     }
   }));
-  return { variants: [...found.values()], examples };
+  return { variants: [...found.values()], examples, samples: [...samples.values()] };
 }
 
 /** The variants the block library documents for a block (see `libraryBlock`). */

@@ -13,6 +13,7 @@ import {
   ICON_TOKEN, applyOp, buildBlock, findField, fieldText, items, labelFields,
 } from './model.js';
 import { textToHtml } from './sanitize.js';
+import { tableBlock } from './insert.js';
 
 const MEDIA = '/tools/blockstudio/demo/media';
 const ICONS = '/tools/blockstudio/demo/icons';
@@ -121,9 +122,48 @@ export const DEMO_LIBRARY = {
   /** The `editor` sheet: blocks whose rows are repeating items. */
   editor: [{ block: 'accordion', property: 'multi' }, { block: 'cards', property: 'multi' }],
   /** The `data` sheet: blocks whose docs are read for variants and field names. */
-  blocks: [{ name: 'Accordion', path: 'demo:/docs/library/blocks/accordion' }],
-  /** A block doc whose `library-metadata` names the accordion's fields. */
+  blocks: [
+    { name: 'Accordion', path: 'demo:/docs/library/blocks/accordion' },
+    { name: 'Cards', path: 'demo:/docs/library/blocks/cards' },
+    { name: 'Columns', path: 'demo:/docs/library/blocks/columns' },
+  ],
+  /**
+   * Block docs: their examples are what "Add a block" inserts, and the accordion's
+   * `library-metadata` names its fields.
+   */
   docs: {
+    'demo:/docs/library/blocks/cards': `<main><div>
+  <h2>Cards</h2>
+  <div class="cards">
+    <div><div>${img('keys', 'A set of house keys')}</div><div><h3>Card title</h3><p>One or two sentences about this card.</p></div></div>
+    <div><div>${img('lock', 'A padlock')}</div><div><h3>Another card</h3><p>Keep each card short so the row lines up.</p></div></div>
+  </div>
+</div><div>
+  <h2>Cards with icons</h2>
+  <div class="cards icons">
+    <div><div><p>:piggy:</p></div><div><h3>Benefit title</h3><p>Say what the saver gets.</p></div></div>
+    <div><div><p>:clock:</p></div><div><h3>Another benefit</h3><p>Keep it to one line.</p></div></div>
+  </div>
+  <div class="library-metadata"><div><div>description</div><div>A small icon above each card instead of a photo.</div></div></div>
+</div><div>
+  <h2>Cards, horizontal</h2>
+  <div class="cards horizontal">
+    <div><div>${img('advisor', 'An advisor at a desk')}</div><div><h3>Card title</h3><p>Image on the left, text on the right.</p></div></div>
+  </div>
+  <div class="library-metadata"><div><div>description</div><div>Image on the left and text on the right, one card per row.</div></div></div>
+</div><div>
+  <h2>Cards, compact</h2>
+  <div class="cards compact">
+    <div><div><p>:shield:</p></div><div><h3>Short benefit</h3><p>A few words.</p></div></div>
+  </div>
+  <div class="library-metadata"><div><div>description</div><div>Tighter spacing for short benefit lists.</div></div></div>
+</div></main>`,
+    'demo:/docs/library/blocks/columns': `<main><div>
+  <h2>Columns</h2>
+  <div class="columns">
+    <div><div>${img('switch', 'A moving van outside a house')}</div><div><h2>Column heading</h2><p>Text that sits beside the image.</p><p><a href="/products">Learn more</a></p></div></div>
+  </div>
+</div></main>`,
     'demo:/docs/library/blocks/accordion': `<main><div>
   <h2>Accordion</h2>
   <div class="accordion">
@@ -393,7 +433,7 @@ export function createDemoHost({ simulate }) {
       { class: 'bs-demo-bar' },
       h('span', { class: 'bs-tag' }, 'Demo'),
       h('span', {}, h('strong', {}, 'Northwind Bank'), ' · /products/savings'),
-      h('span', { class: 'bs-demo-hint' }, 'Click a block to edit it in Block Studio →'),
+      h('span', { class: 'bs-demo-hint' }, 'Click a block to edit it, or text between blocks to add one →'),
     ),
     docEl,
   );
@@ -416,17 +456,29 @@ export function createDemoHost({ simulate }) {
     liveListeners.forEach((cb) => cb(update));
   }
 
+  // Where the cursor is when it isn't in a block: after this element, or at the end of
+  // this section. Inserted blocks go there, as EW inserts at the cursor.
+  let cursorEl = null;
+  let painted = [];
+
   function paint() {
     const all = blocks();
+    painted = [];
+    const mark = (node, el) => {
+      painted.push(el);
+      node.dataset.node = String(painted.length - 1);
+      if (el === cursorEl) node.classList.add('bs-demo-cursor');
+      return node;
+    };
     const sections = [...main.children].map((section) => {
       const parts = [...section.children].map((el) => {
         const index = all.indexOf(el);
-        if (index < 0 && blockName(el) !== 'metadata') return el.cloneNode(true);
+        if (index < 0 && blockName(el) !== 'metadata') return mark(el.cloneNode(true), el);
         const [name, ...variants] = classesOf(el);
         const rows = [...el.children].map((row) => h('div', { class: 'bs-demo-row' }, [...row.children].map(showContent)));
         const label = `${name}${variants.length ? ` (${variants.join(', ')})` : ''}`;
         if (index < 0) {
-          return h('div', { class: 'bs-demo-block bs-demo-meta' }, h('div', { class: 'bs-demo-name' }, label), rows);
+          return mark(h('div', { class: 'bs-demo-block bs-demo-meta' }, h('div', { class: 'bs-demo-name' }, label), rows), el);
         }
         const box = h('div', {
           class: `bs-demo-block${index === selectedIndex ? ' bs-demo-active' : ''}`,
@@ -435,9 +487,10 @@ export function createDemoHost({ simulate }) {
           'aria-label': `Edit the ${label} block`,
           dataset: { index: String(index) },
         }, h('div', { class: 'bs-demo-name' }, label), rows);
+        if (el === cursorEl) box.classList.add('bs-demo-cursor');
         return box;
       });
-      return h('section', {}, parts);
+      return mark(h('section', {}, parts), section);
     });
     docEl.replaceChildren(...sections.flatMap((s, i) => (i ? [h('hr'), s] : [s])));
   }
@@ -445,6 +498,7 @@ export function createDemoHost({ simulate }) {
   function select(index, scroll = true) {
     if (!blocks()[index]) return;
     selectedIndex = index;
+    cursorEl = null;
     paint();
     if (scroll) docEl.querySelector(`[data-index="${index}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     emit();
@@ -453,7 +507,17 @@ export function createDemoHost({ simulate }) {
   docEl.addEventListener('click', (e) => {
     if (e.target.closest('a')) e.preventDefault();
     const box = e.target.closest('.bs-demo-block[data-index]');
-    if (box) select(Number(box.dataset.index), false);
+    if (box) {
+      select(Number(box.dataset.index), false);
+      return;
+    }
+    // Text between blocks: the cursor leaves the block, so a block can be added there.
+    const at = painted[Number(e.target.closest('[data-node]')?.dataset.node)];
+    if (!at) return;
+    cursorEl = at;
+    selectedIndex = null;
+    paint();
+    emit();
   });
   docEl.addEventListener('keydown', (e) => {
     const box = e.target.closest('.bs-demo-block[data-index]');
@@ -473,6 +537,19 @@ export function createDemoHost({ simulate }) {
 
   const failure = (error, message) => ({ ok: false, error, message });
 
+  /** Inserts a block table at the cursor, as EW does, and leaves the cursor after it. */
+  function insertAtCursor(html) {
+    const next = safeBlock(tableBlock(html));
+    if (!next) return;
+    const node = page.importNode(next, true);
+    if (!cursorEl) main.lastElementChild.append(node);
+    else if (cursorEl.parentElement === main) cursorEl.append(node);
+    else cursorEl.after(node);
+    cursorEl = node;
+    paint();
+    emit();
+  }
+
   const actions = {
     subscribeLiveDocument(cb) {
       liveListeners.add(cb);
@@ -481,7 +558,11 @@ export function createDemoHost({ simulate }) {
     },
     async sendHTML(html, opts = {}) {
       await wait(120);
-      if (!opts.replace) return failure('unsupported', 'Only replace is supported in the demo.');
+      if (!opts.replace) {
+        // EW gives no result for an insert; the live document shows the new block.
+        if (selectedIndex === null) insertAtCursor(html);
+        return undefined;
+      }
       const { expected } = opts;
       if (!expected || typeof expected.html !== 'string' || !Number.isInteger(expected.blockIndex)) {
         return failure('INVALID_EXPECTED', 'The expected page and block are required.');

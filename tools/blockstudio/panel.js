@@ -774,7 +774,7 @@ export default function createPanel(root, state, on) {
         picker,
         names.length ? h('div', { class: 'bs-icon-grid' }, names.map((n) => h('button', {
           type: 'button', class: `bs-icon-opt ${n === current ? 'bs-on' : ''}`, title: n, 'aria-label': n, onclick: () => choose(n),
-        }, h('img', { src: on.iconUrl(n), alt: '' }), h('span', {}, n)))) : h('p', { class: 'bs-muted bs-small' }, 'No icons found on this site yet.'),
+        }, h('img', { src: on.iconUrl(n), alt: '', onerror: (e) => { e.target.hidden = true; } }), h('span', {}, n)))) : h('p', { class: 'bs-muted bs-small' }, 'No icons found on this site yet.'),
         h('div', { class: 'bs-inline' }, custom, h('button', { type: 'button', class: 'bs-btn bs-small-btn', onclick: () => custom.value.trim() && choose(custom.value) }, 'Use')),
       );
     }
@@ -1354,6 +1354,80 @@ export default function createPanel(root, state, on) {
 
   /* Whole views */
 
+  /** Add a block: shown when the site has a block library and the page can be edited. */
+  function addSection(labelled = true) {
+    const { adding } = state;
+    if (!adding?.blocks?.length || !state.editable) return null;
+    const blockSelect = h('select', {
+      class: 'bs-input',
+      id: 'bs-add-block',
+      'aria-label': labelled ? undefined : 'Block to add',
+      dataset: { key: 'add:block' },
+      disabled: adding.busy,
+      onchange: (e) => on.chooseAddBlock(e.target.value),
+    }, h('option', { value: '' }, 'Choose a block…'), adding.blocks.map((b) => h('option', { value: b.name, selected: b.name === adding.name }, b.title)));
+    let variantRow = null;
+    if (adding.name && !adding.choices) {
+      variantRow = h('p', { class: 'bs-muted bs-small' }, h('span', { class: 'bs-spinner' }), ' Reading the block library…');
+    } else if (adding.name && !adding.choices.length) {
+      variantRow = h('p', { class: 'bs-muted bs-small' }, 'The block library has no example of this block to add.');
+    } else if (adding.name) {
+      variantRow = h(
+        'div',
+        { class: 'bs-add-row' },
+        adding.choices.length > 1 ? h('select', {
+          class: 'bs-input',
+          'aria-label': 'Variant',
+          dataset: { key: 'add:variant' },
+          disabled: adding.busy,
+          onchange: (e) => on.chooseAddVariant(e.target.value),
+        }, adding.choices.map((c) => h('option', { value: c.value, selected: c.value === adding.variant }, c.title))) : null,
+        h('button', {
+          type: 'button', class: 'bs-btn bs-primary bs-add-btn', disabled: adding.busy, onclick: () => on.addBlock(),
+        }, icon('plus'), adding.busy ? 'Adding…' : 'Add to page'),
+      );
+    }
+    const note = adding.note ? h(
+      'p',
+      { class: 'bs-add-note', role: 'status' },
+      adding.note,
+      state.mode === 'demo' && adding.added != null ? h('button', {
+        type: 'button', class: 'bs-btn bs-small-btn', onclick: () => on.selectBlock(adding.added),
+      }, 'Edit it') : null,
+    ) : null;
+    return h(
+      'div',
+      { class: 'bs-add' },
+      labelled ? h('label', { class: 'bs-label', for: 'bs-add-block' }, 'Add a block where your cursor is') : null,
+      blockSelect,
+      variantRow,
+      note,
+      h('p', { class: 'bs-muted bs-small' }, 'It starts from the block library\'s example. Then edit it here as a form.'),
+    );
+  }
+
+  // Edits still waiting to reach the page: adding a block now would only get in the way.
+  const pending = () => ['pending', 'saving', 'away', 'conflict', 'error'].includes(state.status?.kind);
+
+  /** With a block open and the cursor moved out of it: a closed card to add one there. */
+  function addMore() {
+    if (!state.outside || pending()) return null;
+    const section = addSection(false);
+    if (!section) return null;
+    return h(
+      'details',
+      {
+        class: 'bs-naming bs-add-more',
+        open: state.adding.open ? true : undefined,
+        ontoggle: (e) => {
+          if (e.target.isConnected) state.adding.open = e.target.open;
+        },
+      },
+      h('summary', { class: 'bs-naming-sum' }, icon('plus'), 'Add a block where your cursor is'),
+      section,
+    );
+  }
+
   function blockView() {
     const { model, target } = state;
     const health = h('div', { class: 'bs-health-box' });
@@ -1372,6 +1446,7 @@ export default function createPanel(root, state, on) {
       ),
       health,
       banner,
+      addMore(),
       briefSection(),
       namingSection(),
       optionsSection(),
@@ -1388,6 +1463,7 @@ export default function createPanel(root, state, on) {
       h('div', { class: 'bs-empty-art' }, icon('cursor')),
       h('h2', {}, 'Click inside a block in the page'),
       h('p', { class: 'bs-muted' }, 'Block Studio turns it into a simple form. Your changes are saved to the page as you type.'),
+      addSection(),
       blocks.length ? h('div', { class: 'bs-outline' }, h('p', { class: 'bs-label' }, `Blocks on this page (${blocks.length})`), h('ol', {}, blocks.map((b) => h('li', {}, h(demo ? 'button' : 'div', {
         type: demo ? 'button' : undefined,
         class: 'bs-outline-row',
@@ -1401,7 +1477,13 @@ export default function createPanel(root, state, on) {
   }
 
   function shapeOf() {
-    if (state.phase !== 'block' || !state.model) return `${state.phase}:${(state.blocks || []).map((b) => b.name + b.text).join('|')}`;
+    if (state.phase !== 'block' || !state.model) {
+      const { adding = {} } = state;
+      return JSON.stringify([
+        state.phase, state.editable, (state.blocks || []).map((b) => b.name + b.text),
+        adding.blocks?.length, adding.name, adding.choices, adding.busy, adding.note, adding.added,
+      ]);
+    }
     return JSON.stringify([
       state.target.index, state.model.name, state.model.mode, state.model.noun,
       state.model.variants, state.editable,
@@ -1409,6 +1491,8 @@ export default function createPanel(root, state, on) {
       state.names, state.namingOpen, state.naming?.step, state.naming?.error,
       state.naming?.readOnly,
       state.rules?.variants, state.libraryVariants,
+      state.outside && !pending() && [state.adding.blocks.length, state.adding.name,
+        state.adding.choices, state.adding.busy, state.adding.note, state.adding.added],
       [...optionDefs().values()].map((d) => [d.key, d.type, d.type === 'text' ? '' : optionNow(d.key)?.value ?? null, d.type === 'image' && !!on.optionBusy?.(d.key), (state.issues || []).filter((i) => i.target === `option:${d.key}`).length]),
       view().options.map((o) => [o.key, o.value, (state.issues || []).filter((i) => i.target === `option:${o.key}`).length]),
       view().groups.map((g) => [g.kind, g.title, g.cells.map((cell) => cell.map((s) => [s.type, !!s.field, s.label, s.field?.style === 'accent']))]),

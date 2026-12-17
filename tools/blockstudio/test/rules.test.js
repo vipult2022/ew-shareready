@@ -8,11 +8,15 @@ import {
 } from '../lib/check.js';
 import {
   parseRules, blockRules, parseValues, blocksLibraryUrls, makeFetcher,
-  loadSiteSettings, fieldRule, sheetRows, libraryVariants, parseOptionDefs, parseItemFields,
+  loadSiteSettings, parseLibraryIcons, fieldRule, sheetRows, libraryVariants, parseOptionDefs,
+  parseItemFields,
   libraryBlock, exampleFieldsFor, withLibraryFields, parseMultiBlocks, exampleRulesFor,
   namingEditors, canEditNames, imsEmail, IMS_PROFILE, docsUrl,
 } from '../lib/rules.js';
 import { fieldPrompt, altPrompt, briefPrompt } from '../lib/ai.js';
+import {
+  libraryBlockNames, addChoices, pickSample, blockTable, tableBlock, addedBlock,
+} from '../lib/insert.js';
 
 const CARDS = `<main><div><div class="cards">
   <div><div><picture><img src="./media_1.jpg" alt="IMG_2041.jpg"></picture></div><div><h3>Savings that grow with you, every single month, with no fees and no minimum balance required</h3><p><a href="#">Open</a></p></div></div>
@@ -108,6 +112,33 @@ test('rules: the IMS token only goes to da.live and missing config is not an err
   calls.forEach(([url, auth]) => assert.equal(auth, url.includes('.da.live/') ? 'Bearer TOKEN' : undefined, url));
   const empty = await loadSiteSettings(makeFetcher(() => '', async () => { throw new Error('offline'); }), { org: 'o', site: 's' });
   assert.deepEqual([empty.rules, empty.loaded], [[], false]);
+});
+
+test('rules: the site icon list comes from EW\'s Icons library when there is one', async () => {
+  const ctx = { org: 'o', site: 's', ref: 'feature' };
+  assert.deepEqual(parseLibraryIcons([
+    { key: 'Lock', value: 'Padlock', icon: 'https://content.da.live/o/s/icons/lock.svg' },
+    { key: 'piggy', icon: '/icons/piggy.svg' },
+    { key: 'lock' },
+    { key: '', icon: '/icons/none.svg' },
+    { key: 'home', icon: 'data:image/svg+xml,x' },
+  ], ctx), [
+    { name: 'lock', url: 'https://content.da.live/o/s/icons/lock.svg' },
+    { name: 'piggy', url: 'https://feature--s--o.aem.live/icons/piggy.svg' },
+    { name: 'home', url: '' },
+  ]);
+  const site = { library: { data: [{ title: 'Icons', path: '/docs/library/icons.json' }] } };
+  const fake = async (url) => {
+    if (url === 'https://admin.da.live/config/o/s') return new Response(JSON.stringify(site));
+    if (url === 'https://main--s--o.aem.live/docs/library/icons.json') {
+      return new Response(JSON.stringify({ data: [{ key: 'phone', icon: '/icons/phone.svg' }] }));
+    }
+    return new Response('', { status: 404 });
+  };
+  const settings = await loadSiteSettings(makeFetcher(() => '', fake), { org: 'o', site: 's' });
+  assert.deepEqual(settings.libraryIcons, [{ name: 'phone', url: 'https://main--s--o.aem.live/icons/phone.svg' }]);
+  const none = await loadSiteSettings(makeFetcher(() => '', async () => new Response('', { status: 404 })), { org: 'o', site: 's' });
+  assert.equal(none.libraryIcons, null, 'no Icons library: the panel falls back to GitHub');
 });
 
 test('checks: buttons, links, alt text, limits, empty fields and option values', () => {
@@ -251,6 +282,42 @@ test('config: the library-metadata fields table names an example\'s fields', asy
   assert.deepEqual(exampleFieldsFor([], ['wide']), []);
   const sheet = [{ c: 1, type: 'text', label: 'Reply' }];
   assert.deepEqual(withLibraryFields(sheet, exampleFieldsFor(lib.examples)).map((f) => f.label), ['Reply', 'Question'], 'the fields sheet wins per column');
+});
+
+test('add a block: the library example goes in as a DA block table, with absolute URLs', async () => {
+  const page = 'https://main--site--org.aem.page/docs/library/blocks/cards.plain.html';
+  const doc = `<div><div class="cards" data-block-index="0"><div><div><picture><source srcset="./media_1.jpg"><img src="./media_1.jpg?width=750" alt="Keys" loading="lazy"></picture></div><div><h3 onclick="x()">Title</h3><p><a href="./more">More</a> <a href="/savings">Save</a></p></div></div></div>
+    <h2>Icons</h2><div class="cards compact icons"><div><div>:lock:</div><div><p>Safe</p></div></div></div>
+    <div class="cards icons compact"><div><div>a second copy</div></div></div></div>`;
+  const lib = await libraryBlock([{ name: 'Cards', path: page }], 'cards', async () => new Response(doc), { Parser: DOMParser });
+  assert.deepEqual(lib.samples.map((x) => x.id), ['', 'compact icons'], 'the first example of each variant');
+  assert.deepEqual(addChoices(lib.samples, lib.variants), [{ value: '', title: 'Default' }, { value: 'compact icons', title: 'Icons' }]);
+  assert.deepEqual(addChoices([{ id: 'icons' }], [{ value: 'icons', title: 'Icons' }, { value: 'wide', title: 'Wide' }]), [{ value: 'icons', title: 'Icons' }], 'only variants with an example, and no default without one');
+  assert.equal(pickSample(lib.samples, 'icons compact').id, 'compact icons', 'classes in any order');
+  assert.equal(pickSample(lib.samples, 'wide'), null);
+
+  const table = blockTable(pickSample(lib.samples, '').html, lib.samples[0].url, DOMParser);
+  assert.match(table, /^<table><tbody><tr><td colspan="2"><p>Cards<\/p><\/td><\/tr><tr><td>/);
+  assert.match(table, /<img src="https:\/\/main--site--org\.aem\.page\/docs\/library\/blocks\/media_1\.jpg\?width=750" alt="Keys">/);
+  assert.match(table, /href="https:\/\/main--site--org\.aem\.page\/docs\/library\/blocks\/more"/);
+  assert.match(table, /href="\/savings"/, 'site links stay relative to the page\'s own site');
+  assert.doesNotMatch(table, /source|onclick|data-|loading/);
+  const icons = blockTable(lib.samples[1].html, page, DOMParser);
+  assert.match(icons, /<p>Cards \(compact, icons\)<\/p>.*<td><p>:lock:<\/p><\/td>/, 'variants in the name row; bare text in a paragraph');
+  assert.equal(tableBlock(icons, DOMParser), '<div class="cards compact icons"><div><div><p>:lock:</p></div><div><p>Safe</p></div></div></div>', 'and back, as DA stores it');
+  assert.equal(blockTable('<p>not a block</p>', page, DOMParser), '');
+  assert.equal(tableBlock('<p>no table</p>', DOMParser), '');
+  assert.match(blockTable('<div class="hero-banner"><div><div>Hi</div></div></div>', page, DOMParser), /<p>Hero Banner<\/p>/);
+});
+
+test('add a block: the library\'s blocks once each, and the block that appeared', () => {
+  assert.deepEqual(libraryBlockNames([{ name: 'Cards', path: 'a' }, { name: 'cards', path: 'b' }, { name: '' }, { name: 'Hero Banner' }]), [{ name: 'cards', title: 'Cards' }, { name: 'hero-banner', title: 'Hero Banner' }]);
+  assert.deepEqual(libraryBlockNames(undefined), []);
+  const before = [{ index: 0, name: 'hero', text: 'Hi' }, { index: 1, name: 'cards', text: 'Old' }];
+  assert.equal(addedBlock(before, before, 'cards'), null, 'not there yet');
+  const after = [before[0], { index: 1, name: 'cards', text: 'Card title' }, { index: 2, name: 'cards', text: 'Old' }];
+  assert.equal(addedBlock(before, after, 'cards'), 1, 'inserted above an existing one');
+  assert.equal(addedBlock(before, [...before, { index: 2, name: 'cards', text: 'Old' }], 'cards'), 2, 'a copy of the same text: the last one');
 });
 
 test('config: the library-metadata field-rules table sets limits, under the block\'s own rows', async () => {

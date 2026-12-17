@@ -1377,3 +1377,54 @@ button.bs-outline-row:hover { background: var(--bs-gray-75); }
   .bs-demo-page { display: none; }
   .bs-demo-chat { right: 16px; }
 }
+
+/* Add a block */
+.bs-add {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-self: stretch;
+  margin-top: 6px;
+  padding: 14px;
+  border: 1px solid var(--bs-gray-200);
+  border-radius: var(--bs-radius);
+  text-align: left;
+  background: var(--bs-gray-75);
+}
+
+.bs-add-row { display: flex; gap: 8px; }
+.bs-add-row > select { flex: 1; min-width: 0; }
+.bs-add-btn { flex: none; }
+.bs-add .bs-spinner { display: inline-block; width: 12px; height: 12px; vertical-align: -2px; }
+
+.bs-add-note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+  color: var(--bs-gray-800);
+}
+
+.bs-demo-doc .bs-demo-cursor { position: relative; }
+
+.bs-demo-doc .bs-demo-cursor::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: -6px;
+  left: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--bs-brand);
+  animation: bs-blink 1s steps(2, start) infinite;
+}
+
+@keyframes bs-blink { to { visibility: hidden; } }
+
+.bs-add-more > .bs-add {
+  margin: 0;
+  padding: 4px 12px 12px;
+  border: 0;
+  background: none;
+}
