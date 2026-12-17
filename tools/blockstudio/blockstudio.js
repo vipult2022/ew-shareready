@@ -21,6 +21,9 @@ import {
   parseItemFields, parseMultiBlocks, namingEditors, canEditNames, imsEmail, docsUrl,
 } from './lib/rules.js';
 import { checkBlock } from './lib/check.js';
+import {
+  libraryBlockNames, addChoices, pickSample, blockTable, addedBlock,
+} from './lib/insert.js';
 import { fieldPrompt, altPrompt, briefPrompt } from './lib/ai.js';
 import {
   codeNoun, suggestNames, pickExample, exampleFromBlock, libraryPageFor, daStore, daSource,
@@ -40,6 +43,7 @@ const SHELF_LIMIT = 20;
 const COALESCE_MS = 4000;
 const SLOW_AI_MS = 60000;
 const STALE_RETRIES = 3;
+const INSERT_WAIT_MS = 8000;
 
 const params = new URLSearchParams(window.location.search);
 const doc = document.implementation.createHTMLDocument('');
@@ -76,6 +80,11 @@ const state = {
   naming: null,
   namingOpen: false,
   error: '',
+  adding: {
+    blocks: [], name: '', variant: '', choices: null, busy: false, note: '', added: null, open: false,
+  },
+  // The author's cursor is in the page but not in a block, so a block can be added there.
+  outside: false,
 };
 
 let panel;
@@ -178,7 +187,16 @@ function mergeIcons() {
   state.icons = [...new Set([...(state.rules?.icons || []), ...pageIcons, ...siteIcons])].sort();
 }
 
+const iconLinks = new Map();
+
+/** The site's icons: EW's Icons library when the site has one, else its GitHub /icons folder. */
 async function loadSiteIcons() {
+  if (settings.libraryIcons) {
+    settings.libraryIcons.forEach(({ name, url }) => { if (url) iconLinks.set(name, url); });
+    siteIcons = settings.libraryIcons.map(({ name }) => name);
+    mergeIcons();
+    return;
+  }
   try {
     const resp = await fetch(`https://api.github.com/repos/${context.org}/${context.repo}/contents/icons`, {
       headers: { Accept: 'application/vnd.github+json' },
@@ -197,6 +215,7 @@ async function loadSiteIcons() {
 
 function iconUrl(name) {
   if (state.mode === 'demo') return `/tools/blockstudio/demo/icons/${encodeURIComponent(name)}.svg`;
+  if (iconLinks.has(name)) return iconLinks.get(name);
   return `https://main--${context.repo}--${context.org}.aem.live/icons/${encodeURIComponent(name)}.svg`;
 }
 
@@ -610,6 +629,99 @@ async function uploadOption(key, file, keyText) {
   }
 }
 
+/* Adding a block from the block library */
+
+let inserting = null;
+
+/** The block picked to add: loads its library page for the variants that can be added. */
+function chooseAddBlock(name) {
+  const { adding } = state;
+  Object.assign(adding, {
+    name, variant: '', choices: name ? null : [], note: '', added: null,
+  });
+  render();
+  if (!name) return;
+  Promise.resolve(fetchLibrary(name)).then((lib) => {
+    if (adding.name !== name) return;
+    adding.choices = addChoices(lib?.samples, lib?.variants);
+    adding.variant = adding.choices[0]?.value ?? '';
+    render();
+  });
+}
+
+function chooseAddVariant(value) {
+  state.adding.variant = value;
+}
+
+function addNote(note, added = null) {
+  state.adding.note = note;
+  state.adding.added = added;
+  render();
+}
+
+/** Inserts the library example at the cursor, as a block table. */
+async function addBlock() {
+  const { adding } = state;
+  if (adding.busy || !adding.name) return;
+  if (!state.editable) {
+    addNote('You can\'t edit this page.');
+    return;
+  }
+  if (selected != null) {
+    addNote('Your cursor is inside a block. Click an empty line between blocks, then try again.');
+    return;
+  }
+  const lib = libraryLoaded.get(adding.name);
+  const sample = pickSample(lib?.samples, adding.variant);
+  const from = /^https?:/.test(sample?.url || '') ? sample.url : pageUrl;
+  const html = sample ? blockTable(sample.html, from) : '';
+  if (!html) {
+    addNote('The block library has no example of this block to add.');
+    return;
+  }
+  const { name } = adding;
+  adding.busy = true;
+  addNote('Adding…');
+  clearTimeout(inserting?.timer);
+  inserting = {
+    name,
+    before: state.blocks,
+    timer: setTimeout(() => {
+      if (inserting?.name !== name) return;
+      inserting = null;
+      addNote('Sent to the page. If it doesn\'t appear, click an empty line in the page and try again.');
+    }, INSERT_WAIT_MS),
+  };
+  let result;
+  try {
+    result = await host.actions.sendHTML(html);
+  } catch (error) {
+    result = { ok: false, message: error.message };
+  }
+  adding.busy = false;
+  if (result && result.ok === false) {
+    clearTimeout(inserting?.timer);
+    inserting = null;
+    addNote(`Couldn't add the block: ${result.message || result.error || 'unknown error'}.`);
+    return;
+  }
+  render();
+}
+
+/** Spots the block just added, once the live document shows it. */
+function noticeAdded() {
+  if (!inserting) return;
+  const index = addedBlock(inserting.before, state.blocks, inserting.name);
+  if (index == null) return;
+  clearTimeout(inserting.timer);
+  const label = title(inserting.name);
+  inserting = null;
+  state.adding.busy = false;
+  const how = state.mode === 'demo' ? 'Edit it as a form.' : 'Click it in the page to edit it as a form.';
+  state.adding.note = `Added ${label} as block ${index + 1}. ${how}`;
+  state.adding.added = index;
+}
+
 /* Following the page */
 
 function readHtml(html) {
@@ -618,6 +730,7 @@ function readHtml(html) {
   liveDoc = parseHtml(html);
   state.blocks = outline(liveDoc);
   collectPageIcons();
+  noticeAdded();
   // Load the library for the page's blocks now, so their fields are named when opened.
   new Set(blockElements(liveDoc).map(blockName)).forEach(fetchLibrary);
 }
@@ -658,6 +771,8 @@ function openBlock(el, index, same) {
     state.naming = null;
     state.namingOpen = false;
     state.ai.undo = null;
+    state.adding.note = '';
+    state.adding.added = null;
     setStatus('idle');
   }
   state.rules = rulesFor(el);
@@ -720,12 +835,18 @@ function applyLive(update) {
   readHtml(update.html);
   if (typeof update.editable === 'boolean') state.editable = update.editable;
   if (update.selection) selected = update.selection.blockIndex ?? null;
+  state.outside = !!update.selection && selected == null;
   if (ops.length && state.model) {
     if (state.ai.busy) render();
     else followPending();
     return;
   }
+  const { added } = state.adding;
   syncTarget();
+  if (added != null && state.phase === 'block' && state.target?.index === added) {
+    setStatus('saved', 'Added from the block library. Change it here.');
+    render();
+  }
 }
 
 function onLive(update) {
@@ -784,6 +905,7 @@ async function write(html, index) {
     const fresh = typeof result.html === 'string' ? result.html : stash?.html;
     readHtml(fresh);
     selected = result.selection ? (result.selection.blockIndex ?? null) : index;
+    state.outside = !!result.selection && selected == null;
     if (typeof result.editable === 'boolean') state.editable = result.editable;
     state.target = { index };
     // Without a fresh copy of the page, what was written is the best guess until EW sends one.
@@ -1252,6 +1374,7 @@ async function startLive(sdk) {
   checkLibraryWritable();
   setupAi(actions, capabilities);
   loadSiteIcons();
+  state.adding.blocks = libraryBlockNames(settings.libraryBlocks);
   state.phase = 'empty';
   actions.subscribeLiveDocument(onLive);
   render();
@@ -1281,6 +1404,7 @@ function startDemo() {
   libraryStore = demoLibraryStore();
   state.rulesFound = true;
   setupAi(demo.actions, demo.capabilities);
+  state.adding.blocks = libraryBlockNames(settings.libraryBlocks);
   state.phase = 'empty';
   demo.actions.subscribeLiveDocument(onLive);
   render();
@@ -1318,6 +1442,9 @@ function init() {
     image: imageInfo,
     iconUrl,
     selectBlock: (index) => host?.select?.(index),
+    chooseAddBlock,
+    chooseAddVariant,
+    addBlock,
     tryDemo,
     startNaming,
     saveNaming,
