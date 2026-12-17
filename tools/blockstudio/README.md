@@ -2,7 +2,7 @@
 
 **Edit any block as a simple form. Click inside a block in Experience Workspace and Block Studio turns its table into labelled fields: headings, rich text, images with alt text, buttons, icons, variants and block options. It checks each field as you type, writes the block back into the page as you pause, and has the EW assistant shorten, rewrite, translate or fill the whole block from a one-line brief. There's no setup: one `library` row and it works on every block of every site.**
 
-In Experience Workspace (EW), a block is a table. Authors have to remember which cell is the eyebrow and which is the description, what goes in a `theme | surface-light` row, which variant names exist, and whether the button link is right. A card with a missing cell breaks the layout, settings rows show up as items, and nothing tells the author the heading is too long or the image has no alt text. Block Inspector, Adobe's block form editor, helps, but every block and variant needs fields written by hand first.
+In Experience Workspace (EW), a block is a table. Authors have to remember which cell is the eyebrow and which is the description, what goes in a `theme | surface-light` row, which variant names exist, and whether the button link is right. A card with a missing cell breaks the layout, settings rows show up as items, and nothing tells the author the heading is too long or the image has no alt text. Block Inspector, Adobe's block form editor, helps, but every block and variant needs a field list in the block library first, written by hand or generated with the assistant.
 
 Block Studio reads the block itself instead:
 
@@ -10,31 +10,36 @@ Block Studio reads the block itself instead:
 - **Items and block options.** Repeating rows (slides, cards, tabs) become items you can add, duplicate, move and delete. Settings rows such as `theme | surface-light` become **Block options**, edited once per block, with dropdowns of the values the site allows.
 - **Checks as you type.** Character limits, missing alt text, buttons with no link, links to preview sites or `localhost`, image size. Clicking an issue jumps to its field.
 - **The EW assistant on every field.** Shorten, Make clearer, More persuasive, Fix grammar, Translate, your own instruction, Suggest alt text, and **Fill from a brief** for the whole block. **Undo AI change** puts it back in one click.
+- **Add a block from a form.** Pick a block and a variant from the site's block library, click **Add to page**, and the library's example goes in where the cursor is, ready to edit as a form. No copying tables from the library.
 
 <img src="docs/demo.png" alt="Block Studio demo: the Northwind Bank savings page with a hero, a carousel, cards and columns, and the Block Studio panel beside it showing the carousel as a form: 5 issues, Fill from a brief, block options with the media-left variant and a Background dropdown set to Light surface, and the first slide with its image, alt text, eyebrow, heading, description and button">
 
 <table>
   <tr>
-    <td width="25%"><img src="docs/panel-issues.png" alt="Block Studio panel: 5 issues listed for the carousel, such as a button with no link URL, a button linking to a preview site, alt text that looks like a file name and a description over its 160 character limit, above the block options and the first slide"></td>
-    <td width="25%"><img src="docs/panel-ai.png" alt="Block Studio panel: the assistant menu open on a slide's description, with Shorten, Make clearer, More persuasive, Fix grammar, Translate to and Your own instruction, and character counters on the eyebrow, heading and description"></td>
-    <td width="25%"><img src="docs/panel-icons.png" alt="Block Studio panel: the cards block with the icons variant and the icon picker open on the first card, showing the site's icons: card, chart, clock, home, lock, phone, piggy and shield"></td>
-    <td width="25%"><img src="docs/demo-brief.png" alt="Block Studio demo after Fill from a brief: every slide of the carousel rewritten by the assistant, a green banner saying the assistant changed this Carousel block with an Undo AI change button"></td>
+    <td width="20%"><img src="docs/panel-issues.png" alt="Block Studio panel: 5 issues listed for the carousel, such as a button with no link URL, a button linking to a preview site, alt text that looks like a file name and a description over its 160 character limit, above the block options and the first slide"></td>
+    <td width="20%"><img src="docs/panel-ai.png" alt="Block Studio panel: the assistant menu open on a slide's description, with Shorten, Make clearer, More persuasive, Fix grammar, Translate to and Your own instruction, and character counters on the eyebrow, heading and description"></td>
+    <td width="20%"><img src="docs/panel-icons.png" alt="Block Studio panel: the cards block with the icons variant and the icon picker open on the first card, showing the site's icons: card, chart, clock, home, lock, phone, piggy and shield"></td>
+    <td width="20%"><img src="docs/demo-brief.png" alt="Block Studio demo after Fill from a brief: every slide of the carousel rewritten by the assistant, a green banner saying the assistant changed this Carousel block with an Undo AI change button"></td>
+    <td width="20%"><img src="docs/panel-add.png" alt="Block Studio panel: the Add a block where your cursor is card open above the carousel form, with Cards and Cards with icons chosen, an Add to page button, and the note Added Cards as block 2 with an Edit it button"></td>
   </tr>
   <tr>
     <td align="center"><b>Checks</b>: click one to jump to it</td>
     <td align="center"><b>Assistant</b>: on every field</td>
     <td align="center"><b>Icons</b>: from the site</td>
     <td align="center"><b>Brief</b>: the whole block, undoable</td>
+    <td align="center"><b>Add</b>: from the block library</td>
   </tr>
 </table>
 
 - **Try it now, no setup:** [demo with sample data](#try-it) (evaluation only, no sign-in)
-- **Third party:** GitHub: the icon picker lists the site's `/icons` folder through GitHub's public REST API. The AI actions use the EW assistant, so there are no keys to manage.
+- **Works on existing sites.** Point it at a site that's already live: it reads the block library, `options` sheet and Icons library a Block Inspector setup already has, and never rewrites content it isn't asked to change.
+- **Third party:** GitHub: when the site has no EW Icons library, the icon picker lists the repository's `/icons` folder through GitHub's public REST API. The AI actions use the EW assistant, so there are no keys to manage.
 - **Cost:** free. No worker, no secrets, no paid service.
 
 ## Contents
 
 - [What it does](#what-it-does)
+- [Block Studio and Block Inspector](#block-studio-and-block-inspector)
 - [Try it](#try-it)
 - [Install](#install)
 - [Configuration](#configuration)
@@ -100,12 +105,35 @@ The assistant edits the page itself, so the change is visible straight away. The
 | Icon not picked, or not one of the site's icons (when the rules sheet lists them) | Warning |
 | Empty item | Warning |
 
+**Adding a block**
+
+With the cursor on an empty line or in text between blocks (not inside a block), the panel shows **Add a block where your cursor is**. On a page where a block is already open, it's a closed card above the form.
+
+1. Choose a block. The list is the site's block library (the **Blocks** row of the `library` sheet).
+2. Choose a variant, if the block has more than one. Only variants with an example in the library are offered, so what goes in is always a real, documented layout.
+3. **Add to page**. The library's example is inserted at the cursor as a DA block table, with its images and links pointing at the right place. The panel says **Added Cards as block 2** and, when EW puts the cursor in the new block, opens it as a form with **Added from the block library. Change it here.**
+
+The card is hidden when the site has no block library or the page is read-only. If the cursor is inside a block, the panel asks you to click an empty line first, because inserting there would split the block.
+
 **Saving**
 
 - Changes are written into the page about 0.8 seconds after you stop typing, or when you leave a field. The status line says **Saved to page**.
 - If you click outside the block while changes are waiting, the panel says **Click the Carousel block in the page to save your changes**, with **Discard**. Nothing is lost.
 - If someone else changes the block while you edit, the panel reloads it and offers **Re-apply my changes** or **Discard mine**.
 - If you can't edit the page (read-only access), the form is shown read-only.
+
+## Block Studio and Block Inspector
+
+Block Inspector ([`adobe-rnd/ew-extensions`](https://github.com/adobe-rnd/ew-extensions/tree/blockimg/tools/block-editor)) is Adobe's block form editor. Block Studio reads the same block library, `fields` metadata and `options` sheet, so a site can use either, or both. Compared with Block Inspector's public code at the time of writing:
+
+| | Block Inspector | Block Studio |
+| --- | --- | --- |
+| Setup per block | A `fields` list for every block and variant, by hand or with **Generate fields** | None: fields are detected from the block. Library `fields` names are used when present |
+| Repeating rows | Blocks marked as repeating; drag to reorder | Detected automatically: add, duplicate, move and delete items, with Undo |
+| Settings rows (`theme \| dark`) | Labelled `IGNORE` or as fields | **Block options** from the `options` sheet: dropdowns, switches, text and image pickers |
+| Checks as you type | — | Limits, alt text, empty buttons, links to preview sites, image size |
+| The EW assistant | Writes the field list | Edits content: every field, alt text, and **Fill from a brief**, with Undo AI change |
+| Add a block | — | From the library's examples, by block and variant |
 
 ## Try it
 
@@ -121,6 +149,7 @@ The [demo](https://main--ew-shareready--vipult2022.aem.page/tools/blockstudio.ht
 | 6 | Change **Background** to *Dark surface*, or click **+ media-right** | The block's settings row and class change in the page |
 | 7 | **Duplicate** Slide 1, then **Delete** it, then **Undo** | Items are added and removed; settings rows stay at the end |
 | 8 | Click the cards block in the page and open a card's icon | The icon picker |
+| 9 | Click the heading *Choose how you save*, open **Add a block where your cursor is**, choose **Cards** and **Cards with icons**, then **Add to page** and **Edit it** | A new cards block below the heading, open as a form |
 
 ## Install
 
@@ -136,6 +165,10 @@ tools/blockstudio/
 ```
 
 The files are plain JavaScript, HTML and CSS with no build step and no dependencies, and the folder needs nothing from the rest of this repo. Add `tools/blockstudio/test/*` and `tools/blockstudio/docs/*` to `.hlxignore` so they aren't served.
+
+If your blocks use settings rows (`theme | dark`), also copy [`scripts/block-options.js`](../../scripts/block-options.js) and call it from those blocks, as described in [The block contract](#the-block-contract-site-code). Blocks without settings rows need no site code.
+
+On a site that's already live, nothing else changes: existing pages, the block library and any Block Inspector setup keep working, and Block Studio only rewrites the block an author edits.
 
 Then open your site config at `https://da.live/config#/{org}/{site}/` and add this row to the **`library`** sheet. If the sheet doesn't exist yet, add it with the **+** button next to the sheet tabs.
 
@@ -330,7 +363,12 @@ Style the option with `.cards[data-theme='dark']`. When the row is absent, set t
 
 ### Icons
 
-The icon picker lists the SVG files in the `/icons` folder of the site's GitHub repository (`https://api.github.com/repos/{org}/{site}/contents/icons`), plus the icons already used on the page and the rules sheet's `icons`. Icons are shown from `https://main--{site}--{org}.aem.live/icons/{name}.svg`.
+The icon picker lists the site's icons, plus the icons already used on the page and the rules sheet's `icons`. It takes the site's icons from the first of these that exists:
+
+1. **EW's Icons library**: the `Icons` row of the `library` sheet, pointing at a sheet with `key` and `icon` columns (the same list EW's own icon library shows). Each icon is drawn from its `icon` URL. This works when the code repository's name differs from the DA site.
+2. **The repository's `/icons` folder**, through GitHub's public API (`https://api.github.com/repos/{org}/{site}/contents/icons`), drawn from `https://main--{site}--{org}.aem.live/icons/{name}.svg`.
+
+An icon that can't be drawn is shown by name. Authors can always type any icon name.
 
 ## How blocks are read
 
@@ -348,7 +386,8 @@ Block Studio writes back only what you changed. Unedited fields, rows and cells 
 ## Security
 
 - **No secrets and no server.** The panel is static files. It has no worker and no keys.
-- **Your own sign-in.** Reading the config and uploading images use the IMS token EW gives the panel, sent only to `admin.da.live` and `content.da.live`. When the `block-studio` sheet has an `editors` row, it is also sent to Adobe IMS (`ims-na1.adobelogin.com/ims/profile/v1`), which issued it, to read the person's email. It is never sent to any other host. The GitHub icon list is fetched without credentials.
+- **Your own sign-in.** Reading the config and uploading images use the IMS token EW gives the panel, sent only to `admin.da.live` and `content.da.live`. When the `block-studio` sheet has an `editors` row, it is also sent to Adobe IMS (`ims-na1.adobelogin.com/ims/profile/v1`), which issued it, to read the person's email. It is never sent to any other host. The Icons library sheet and the GitHub icon list are fetched without credentials.
+- **Added blocks are cleaned too.** A block added from the library keeps only its table, text, links and images: scripts, styles, event handlers, `data-` attributes and links with unsafe schemes are dropped.
 - **Clean HTML only.** Every rich text value, typed or pasted, is rebuilt from paragraphs, lists, line breaks, links, bold, italic, underline, strikethrough, sub, sup and code. Every other tag and every attribute except a link's `href` and `title` is dropped, so scripts, styles, frames, forms and event handlers can't get in. Links are limited to `https:`, `http:`, `mailto:` and `tel:`.
 - **The assistant edits only through EW.** Block Studio doesn't call an AI service. It asks the EW assistant, which uses the author's own permissions and EW's own safeguards.
 
@@ -368,7 +407,8 @@ flowchart LR
 3. Each edit is a small operation on the model. After a pause, the panel rebuilds the block's HTML (`buildBlock`) and calls `sendHTML(html, { replace: true })`, which swaps the selected block in the page. The next live update confirms it.
 4. Undo and Redo replay the stored HTML of each save. If the live block no longer matches what the panel last wrote, someone else changed it, and the panel offers to re-apply.
 5. An AI action sends a precise prompt with `setPrompt(prompt, { autoSend: true })`, naming the block by position and first words and the field by label and current text. When `chatTurnCompleted` fires, the panel reads the changed block from the live page and keeps the previous HTML for **Undo AI change**.
-6. **Replace** uploads the image to `https://admin.da.live/source/{org}/{site}/{folder}/.{page}/{name}-{id}.{ext}`, next to the page, where DA keeps a page's images, and puts its `content.da.live` URL in the block.
+6. **Add to page** fetches the block library's example page, takes the first example of the chosen variant, turns it into a DA block table (`lib/insert.js`) and calls `sendHTML(table)`, which inserts at the cursor. The next live update shows which block is new.
+7. **Replace** uploads the image to `https://admin.da.live/source/{org}/{site}/{folder}/.{page}/{name}-{id}.{ext}`, next to the page, where DA keeps a page's images, and puts its `content.da.live` URL in the block.
 
 ### Files
 
@@ -384,6 +424,7 @@ flowchart LR
 | `tools/blockstudio/lib/rules.js` | The `block-studio` sheet and the block library's `options` and `fields` sheets, variants, field names and `field-rules` limits |
 | `tools/blockstudio/lib/naming.js` | **Field names**: shows where each name comes from, suggests names and writes them and their limits to the block library |
 | `tools/blockstudio/lib/sanitize.js` | Cleans rich text and pasted HTML |
+| `tools/blockstudio/lib/insert.js` | **Add a block**: picks the library example and turns it into a DA block table |
 | `tools/blockstudio/lib/ai.js` | Prompts for the EW assistant |
 | `tools/blockstudio/lib/dom.js` | Small DOM helpers |
 | `tools/blockstudio/lib/demo.js`, `demo/` | Demo mode: sample page, pretend host and assistant, images and icons |
@@ -397,10 +438,13 @@ flowchart LR
 | The cursor must be inside the block to save | EW's replace swaps the selected block. If you click elsewhere first, the panel waits and asks you to click the block again. |
 | The panel can't move the canvas cursor to a block | EW doesn't let extensions move the cursor. |
 | No duplicating, moving or deleting whole blocks | EW's replace only swaps the selected block. Items inside a block can be. |
+| A block is added at the cursor, which must be outside any block | EW inserts at the cursor and gives no result. The panel can't place the cursor for you. |
+| An added block starts from the library's example | Only blocks and variants with an example in the block library can be added. |
+| After adding, you may need to click the new block to edit it | Whether EW moves the cursor into inserted content isn't up to the panel. It says which block number was added. |
 | Section metadata and page metadata aren't edited | EW doesn't report a selection inside those tables. |
 | No DA media library picker | Images are uploaded from your computer. |
 | The AI actions need the EW assistant | Without it, the ✦ buttons and **Fill from a brief** are hidden. |
-| The icon list needs a public GitHub repository | GitHub's API allows 60 unauthenticated requests an hour per IP. Without it, the picker still offers the page's and the rules sheet's icons, and any name can be typed. |
+| Without an Icons library, the icon list needs a public GitHub repository | GitHub's API allows 60 unauthenticated requests an hour per IP. Without either, the picker still offers the page's and the rules sheet's icons, and any name can be typed. |
 
 ## Troubleshooting
 
@@ -409,6 +453,8 @@ flowchart LR
 | **Open this page in Experience Workspace** | The panel is open in an editor that doesn't share the live page. Open the page in EW (`https://da.live/canvas#/{org}/{site}/{path}`) and pick Block Studio from **Extensions**. |
 | **Click inside a block** | The cursor isn't in a block. Click any cell of the block. Section metadata and page metadata aren't editable here. |
 | **Click the … block in the page to save your changes** | You clicked outside the block with changes waiting. Click the block again to save them, or **Discard**. |
+| No **Add a block** card | The cursor is inside a block (click an empty line), the page is read-only, or the `library` sheet has no **Blocks** row. |
+| **The block library has no example of this block to add** | Add an example of the block to its library page and preview it. |
 | A setting shows up as an item, or is read-only | Add it to the block library's `options` sheet, with its `values` or a `type`. |
 | Rows show up as settings | Add a row with `field` `items` and `values` set to the keys, or `all`. |
 | No dropdown for a setting | Add its `values` to the block library's `options` sheet. |
@@ -422,7 +468,7 @@ flowchart LR
 
 ```sh
 npm install
-node --test tools/blockstudio/test/*.test.js   # model, write-back, checks, sanitize and rules tests
+node --test tools/blockstudio/test/*.test.js   # model, write-back, checks, sanitize, rules and insert tests
 npx eslint tools/blockstudio          # ESLint (airbnb)
 npx -y @adobe/aem-cli up              # serves the repo on localhost:3000
 ```
@@ -447,7 +493,7 @@ Block Studio is one panel for every EDS project, both new sites and sites alread
 | Field | Value |
 | --- | --- |
 | Title | Block Studio |
-| Description | Edit any block as a simple form, with no setup. Fields, items, block options, variants and icons are detected automatically, checks run as you type, and the EW assistant can shorten, rewrite, translate or fill the whole block from a one-line brief, with one-click undo. |
+| Description | Edit any block as a simple form, with no setup. Fields, items, block options, variants and icons are detected automatically, checks run as you type, the EW assistant can shorten, rewrite, translate or fill the whole block from a one-line brief, and new blocks can be added from the block library in two clicks. |
 | Type | Plugin |
 | Category | Extension |
 | Status | Early Access |
